@@ -1,0 +1,73 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/runtime-config",
+    "crates/database",
+    "crates/auth",
+    "crates/events",
+    "crates/jobs",
+    "crates/telemetry",
+    "crates/domain",
+    "crates/documents",
+    "crates/business-runtime",
+    "crates/document-delivery",
+    "crates/generation",
+    "crates/renderer",
+    "crates/zatca-secrets",
+    "crates/zatca-engine",
+    "crates/zatca-evidence",
+    "crates/zatca-control",
+    "crates/zatca-transport",
+    "crates/zatca-orchestration",
+    "services/api",
+    "services/dispatcher",
+    "services/worker",
+]
+
+[workspace.package]
+edition = "2024"
+license = "Proprietary"
+rust-version = "1.97.1"
+
+[workspace.dependencies]
+async-nats = "0.50.0"
+aes-gcm = "0.10.3"
+bytes = "1.10"
+chrono = { version = "0.4.45", features = ["serde"] }
+futures-util = "0.3"
+hex = "0.4.3"
+quick-xml = "0.41.0"
+reqwest = { version = "0.12.28", default-features = false, features = ["json", "rustls-tls"] }
+sha2 = "0.10.9"
+axum = { version = "0.8.4", features = ["multipart"] }
+base64 = "0.22"
+hmac = "0.12.1"
+lettre = { version = "0.11.23", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls", "rustls-platform-verifier"] }
+jsonwebtoken = "9.3.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rust_decimal = { version = "1.42.1", features = ["serde"] }
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "rust_decimal", "json", "macros"] }
+thiserror = "2.0"
+tokio-util = { version = "0.7.16", features = ["io"] }
+tokio = { version = "1.47", features = ["macros", "rt-multi-thread", "signal", "net", "time", "sync", "fs", "io-util", "process"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["catch-panic", "request-id", "timeout", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1.24.0", features = ["serde", "v4"] }
+unicode-normalization = "0.1.24"
+qrcode = { version = "0.14.1", default-features = false, features = ["image"] }
+image = { version = "0.25.1", default-features = false, features = ["png", "jpeg", "webp"] }
+lopdf = { version = "0.44.0", default-features = false }
+printpdf = { version = "0.12.4", default-features = false, features = ["html", "png", "svg"] }
+docx-rs = "0.4.22"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,334 @@
+/* Upgrade 67 · Billing & Access production freeze.
+   Final containment, lifecycle states, keyboard focus and responsive contracts. */
+@layer ui-v2-pages {
+  .ui-v2-billing-page,
+  .ui-v2-billing-panel,
+  .ui-v2-billing-tab-stack,
+  .ui-v2-billing-overview-dashboard,
+  .ui-v2-billing-subscription-workspace,
+  .ui-v2-billing-subscription-workspace__main,
+  .ui-v2-billing-checkout,
+  .ui-v2-billing-payment-lifecycle,
+  .ui-v2-billing-payment-admin,
+  .ui-v2-billing-usage-workspace,
+  .ui-v2-billing-admin-history {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ui-v2-billing-panel:focus {
+    outline: none;
+  }
+
+  .ui-v2-billing-panel:focus-visible {
+    outline: 2px solid var(--ui-v2-border-focus);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .ui-v2-billing-tabs [role="tablist"] {
+    scrollbar-gutter: stable;
+  }
+
+  .ui-v2-billing-tabs [role="tab"] {
+    flex: 0 0 auto;
+  }
+
+  .ui-v2-billing-tabs [role="tab"]:focus-visible,
+  .ui-v2-billing-page button:focus-visible,
+  .ui-v2-billing-page [role="radio"]:focus-visible,
+  .ui-v2-billing-page input:focus-visible,
+  .ui-v2-billing-page select:focus-visible,
+  .ui-v2-billing-page textarea:focus-visible {
+    outline: 2px solid var(--ui-v2-border-focus);
+    outline-offset: 2px;
+  }
+
+  .ui-v2-billing-page .ui-v2-status,
+  .ui-v2-billing-header__actions .ui-v2-status,
+  .ui-v2-billing-cancellation-dialog .ui-v2-status {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .ui-v2-billing-lifecycle-banner,
+  .ui-v2-billing-change-lifecycle-guard,
+  .ui-v2-billing-payment-account-state {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 12px 13px;
+    border: 1px solid var(--ui-v2-border);
+    border-radius: 7px;
+    background: var(--ui-v2-surface);
+  }
+
+  .ui-v2-billing-lifecycle-banner[data-state="payment-pending"],
+  .ui-v2-billing-lifecycle-banner[data-state="grace"],
+  .ui-v2-billing-lifecycle-banner[data-state="cancel-scheduled"],
+  .ui-v2-billing-change-lifecycle-guard[data-state="payment-pending"],
+  .ui-v2-billing-payment-account-state[data-state="payment-pending"],
+  .ui-v2-billing-payment-account-state[data-state="grace"],
+  .ui-v2-billing-payment-account-state[data-state="cancel-scheduled"] {
+    background: color-mix(in srgb, var(--cs-warning-bg) 32%, var(--ui-v2-surface));
+  }
+
+  .ui-v2-billing-lifecycle-banner[data-state="past-due"],
+  .ui-v2-billing-lifecycle-banner[data-state="restricted"],
+  .ui-v2-billing-change-lifecycle-guard[data-state="past-due"],
+  .ui-v2-billing-change-lifecycle-guard[data-state="grace"],
+  .ui-v2-billing-change-lifecycle-guard[data-state="restricted"],
+  .ui-v2-billing-payment-account-state[data-state="past-due"],
+  .ui-v2-billing-payment-account-state[data-state="restricted"] {
+    border-color: color-mix(in srgb, var(--ui-v2-danger) 34%, var(--ui-v2-border));
+    background: color-mix(in srgb, var(--ui-v2-danger) 5%, var(--ui-v2-surface));
+  }
+
+  .ui-v2-billing-lifecycle-banner[data-state="expired"],
+  .ui-v2-billing-change-lifecycle-guard[data-state="expired"],
+  .ui-v2-billing-payment-account-state[data-state="expired"] {
+    background: var(--ui-v2-surface-subtle);
+  }
+
+  .ui-v2-billing-lifecycle-banner__icon,
+  .ui-v2-billing-change-lifecycle-guard__icon,
+  .ui-v2-billing-payment-account-state > span:first-child {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ui-v2-border);
+    border-radius: 6px;
+    background: var(--ui-v2-surface);
+    color: var(--ui-v2-text-secondary);
+  }
+
+  .ui-v2-billing-lifecycle-banner > div,
+  .ui-v2-billing-change-lifecycle-guard > div,
+  .ui-v2-billing-payment-account-state > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .ui-v2-billing-lifecycle-banner strong,
+  .ui-v2-billing-change-lifecycle-guard strong,
+  .ui-v2-billing-payment-account-state strong {
+    color: var(--ui-v2-text);
+    font-size: 11px;
+    line-height: 1.35;
+    font-weight: 690;
+  }
+
+  .ui-v2-billing-lifecycle-banner p,
+  .ui-v2-billing-change-lifecycle-guard p,
+  .ui-v2-billing-payment-account-state p {
+    margin: 0;
+    color: var(--ui-v2-text-muted);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .ui-v2-billing-health-dot[data-state="payment-pending"],
+  .ui-v2-billing-health-dot[data-state="past-due"],
+  .ui-v2-billing-health-dot[data-state="grace"],
+  .ui-v2-billing-health-dot[data-state="cancel-scheduled"] {
+    background: currentColor;
+    opacity: .55;
+  }
+
+  .ui-v2-billing-health-dot[data-state="restricted"],
+  .ui-v2-billing-health-dot[data-state="expired"] {
+    background: var(--ui-v2-danger);
+  }
+
+  .ui-v2-billing-overview-product-row,
+  .ui-v2-billing-activation-row,
+  .ui-v2-billing-product-option,
+  .ui-v2-billing-usage-row,
+  .ui-v2-billing-record-inspector,
+  .ui-v2-billing-payment-admin-summary article {
+    min-width: 0;
+  }
+
+  .ui-v2-billing-overview-product-row__identity > div,
+  .ui-v2-billing-activation-row__product > div,
+  .ui-v2-billing-product-option__copy,
+  .ui-v2-billing-payment-admin-summary article > div {
+    min-width: 0;
+  }
+
+  .ui-v2-billing-overview-product-row__identity small,
+  .ui-v2-billing-activation-row__product small,
+  .ui-v2-billing-product-option__copy p,
+  .ui-v2-billing-payment-admin-summary article small {
+    overflow-wrap: anywhere;
+  }
+
+  .ui-v2-billing-cancellation-dialog {
+    max-height: min(760px, calc(100dvh - 36px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ui-v2-billing-cancellation-dialog__head-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .ui-v2-billing-cancellation-dialog__close {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 1px solid var(--ui-v2-border);
+    border-radius: 6px;
+    background: var(--ui-v2-surface);
+    color: var(--ui-v2-text-secondary);
+    cursor: pointer;
+  }
+
+  .ui-v2-billing-cancellation-dialog__close:hover {
+    background: var(--ui-v2-surface-hover);
+    color: var(--ui-v2-text);
+  }
+
+  .ui-v2-billing-cancellation-dialog__actions {
+    position: sticky;
+    bottom: -17px;
+    z-index: 2;
+    margin: 0 -17px -17px;
+    padding: 11px 17px 17px;
+    border-top: 1px solid var(--ui-v2-border);
+    background: var(--ui-v2-surface);
+  }
+
+  /* Company-user final fit/interaction hardening. */
+  .ui-v2-business-administration-page .ui-v2-users66-directory,
+  .ui-v2-business-administration-page .ui-v2-company-control-table-wrap,
+  .ui-v2-business-administration-page .ui-v2-users66-drawer,
+  .ui-v2-business-administration-page .ui-v2-users66-drawer form,
+  .ui-v2-business-administration-page .ui-v2-users66-drawer .ui-v2-business-admin-editor-scroll {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ui-v2-business-administration-page .ui-v2-users66-drawer {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .ui-v2-business-administration-page .ui-v2-users66-drawer .ui-v2-business-admin-editor-scroll {
+    overscroll-behavior: contain;
+  }
+
+  .ui-v2-business-administration-page .ui-v2-users66-table :is(th, td),
+  .ui-v2-business-administration-page .ui-v2-users66-drawer :is(label, article, section, div) {
+    min-width: 0;
+  }
+
+  .ui-v2-business-administration-page .ui-v2-users66-table .ui-v2-status,
+  .ui-v2-business-administration-page .ui-v2-users66-credential .ui-v2-business-admin-mfa {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 900px) {
+    .ui-v2-billing-lifecycle-banner,
+    .ui-v2-billing-change-lifecycle-guard,
+    .ui-v2-billing-payment-account-state {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+
+    .ui-v2-billing-lifecycle-banner > .ui-v2-button,
+    .ui-v2-billing-change-lifecycle-guard > .ui-v2-button {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .ui-v2-billing-tabs {
+      scroll-snap-type: x proximity;
+      overscroll-behavior-x: contain;
+    }
+
+    .ui-v2-billing-tabs [role="tab"] {
+      scroll-snap-align: start;
+    }
+
+    .ui-v2-billing-lifecycle-banner,
+    .ui-v2-billing-change-lifecycle-guard,
+    .ui-v2-billing-payment-account-state {
+      grid-template-columns: 28px minmax(0, 1fr);
+      align-items: start;
+      padding: 11px;
+    }
+
+    .ui-v2-billing-lifecycle-banner__icon,
+    .ui-v2-billing-change-lifecycle-guard__icon,
+    .ui-v2-billing-payment-account-state > span:first-child {
+      width: 28px;
+      height: 28px;
+    }
+
+    .ui-v2-billing-cancellation-dialog-backdrop {
+      align-items: end;
+      padding: 0;
+    }
+
+    .ui-v2-billing-cancellation-dialog {
+      width: 100%;
+      max-height: calc(100dvh - 24px);
+      border-right: 0;
+      border-bottom: 0;
+      border-left: 0;
+      border-radius: 9px 9px 0 0;
+    }
+
+    .ui-v2-billing-cancellation-dialog__head {
+      gap: 10px;
+    }
+
+    .ui-v2-billing-cancellation-dialog__head-actions {
+      align-items: flex-end;
+      flex-direction: column-reverse;
+    }
+
+    .ui-v2-billing-cancellation-dialog__policy,
+    .ui-v2-billing-cancellation-dialog__facts > div {
+      grid-template-columns: 1fr;
+    }
+
+    .ui-v2-billing-cancellation-dialog__policy > div + div {
+      border-top: 1px solid var(--ui-v2-border);
+      border-left: 0;
+    }
+
+    .ui-v2-billing-cancellation-dialog__facts span {
+      border-right: 0;
+      border-bottom: 1px solid var(--ui-v2-border);
+    }
+
+    .ui-v2-billing-cancellation-dialog__facts strong {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-v2-billing-page *,
+    .ui-v2-billing-cancellation-dialog-backdrop *,
+    .ui-v2-business-administration-page .ui-v2-users66-page * {
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}

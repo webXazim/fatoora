@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "upgrade": 94,
+  "state": "production-authoritative-frozen",
+  "production_workspace": "zatca_phase2",
+  "runtime_owners": {
+    "control_plane": "django-postgresql",
+    "live_orchestration": "rust-axum-zatca-orchestration-worker",
+    "xml_signing_validation": "rust-zatca-engine-official-sdk",
+    "remote_transport": "rust-zatca-transport",
+    "customer_delivery": "rust-document-delivery",
+    "credential_lifecycle": "rust-zatca-control+django-postgresql-evidence",
+    "production_ui": "react-server-adapters-only"
+  },
+  "lifecycle_stages": [
+    {
+      "key": "onboarding",
+      "authority": "rust-control-jobs+django-profile-read-model",
+      "proof": [
+        "begin-onboarding",
+        "prepare-compliance-sample",
+        "request-production-csid"
+      ]
+    },
+    {
+      "key": "draft_snapshot_validation",
+      "authority": "django-document-boundary+rust-snapshot-validation",
+      "proof": [
+        "isolated-phase2-workspace",
+        "frozen-snapshot",
+        "validate-document"
+      ]
+    },
+    {
+      "key": "issue_submit",
+      "authority": "rust-zatca-orchestration",
+      "proof": [
+        "standard-clearance",
+        "simplified-reporting",
+        "production-cutover",
+        "idempotent-engine-job"
+      ]
+    },
+    {
+      "key": "remote_response",
+      "authority": "rust-zatca-transport",
+      "proof": [
+        "official-cleared-xml-required-for-production-b2b",
+        "reporting-status-retained",
+        "response-hash",
+        "immutable-attempt"
+      ]
+    },
+    {
+      "key": "correction",
+      "authority": "django-phase2-corrections",
+      "proof": [
+        "credit-note",
+        "debit-note",
+        "corrected-invoice",
+        "new-uuid-hash-icv-timestamp"
+      ]
+    },
+    {
+      "key": "evidence",
+      "authority": "django-postgresql-retained-evidence",
+      "proof": [
+        "evidence-manifest",
+        "evidence-pack",
+        "artifact-integrity",
+        "audit-trail",
+        "no-hard-delete-after-phase2-history"
+      ]
+    },
+    {
+      "key": "retry_recovery",
+      "authority": "rust-reporting-recovery",
+      "proof": [
+        "same-immutable-job",
+        "ambiguous-outcome-block",
+        "rejection-requires-correction",
+        "manual-retry-limit",
+        "idempotency-key"
+      ]
+    },
+    {
+      "key": "customer_delivery",
+      "authority": "rust-document-delivery",
+      "proof": [
+        "b2b-cleared-before-share",
+        "b2c-issued-copy-allowed",
+        "audited-delivery-history"
+      ]
+    },
+    {
+      "key": "credential_lifecycle",
+      "authority": "rust-control+django-postgresql-lifecycle-evidence",
+      "proof": [
+        "renew",
+        "portal-confirmed-revoke",
+        "replacement-lineage",
+        "expiry-fail-closed"
+      ]
+    }
+  ],
+  "production_rust_routes": [
+    "document-records/submit-document",
+    "document-records/validate-document",
+    "document-records/compliance-check",
+    "document-records/orchestration-run",
+    "integration-profiles/begin-onboarding",
+    "integration-profiles/prepare-compliance-sample",
+    "integration-profiles/request-production-csid",
+    "integration-profiles/renew-credential",
+    "integration-profiles/revoke-credential"
+  ],
+  "invariants": {
+    "production_and_testing_lanes_isolated": true,
+    "production_profile_requires_known_unexpired_csid": true,
+    "standard_invoice_requires_clearance_before_customer_share": true,
+    "simplified_invoice_reporting_sla_hours": 24,
+    "submitted_records_immutable": true,
+    "remote_ambiguous_outcome_never_auto_retransmitted": true,
+    "rejected_payload_requires_correction_not_same_payload_retry": true,
+    "raw_credentials_exposed_to_frontend": false,
+    "prototype_mutation_authority_in_production": false,
+    "hard_delete_after_phase2_history": false
+  }
+}

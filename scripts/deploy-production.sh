@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+command -v git >/dev/null 2>&1 || { echo "git is required." >&2; exit 1; }
+command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo "python3 is required." >&2; exit 1; }
+
+env_file=".env.production"
+[[ -f "$env_file" ]] || { echo "Missing $env_file." >&2; exit 1; }
+
+requested_commit=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --help|-h)
+      echo "Usage: bash scripts/deploy-production.sh [current-commit]"
+      exit 0
+      ;;
+    -*)
+      echo "Unknown option: $1" >&2
+      echo "Usage: bash scripts/deploy-production.sh [current-commit]" >&2
+      exit 2
+      ;;
+    *)
+      if [[ -n "$requested_commit" ]]; then
+        echo "Only one release commit may be supplied." >&2
+        exit 2
+      fi
+      requested_commit="$1"
+      ;;
+  esac
+  shift
+done
+if [[ "$requested_commit" == "<commit>" || "$requested_commit" == "<release-commit>" ]]; then
+  echo "Do not type angle brackets literally. Pass the current release commit, or omit the argument." >&2
+  exit 2
+fi
+
+current_commit="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
+[[ "$current_commit" =~ ^[0-9a-fA-F]{12}$ ]] || { echo "Unable to resolve the current Git commit." >&2; exit 1; }
+
+if [[ -n "$requested_commit" ]]; then
+  [[ "$requested_commit" =~ ^[0-9a-fA-F]{7,40}$ ]] || { echo "Usage: bash scripts/deploy-production.sh [current-commit]" >&2; exit 2; }
+  requested_full="$(git rev-parse "$requested_commit^{commit}" 2>/dev/null || true)"
+  head_full="$(git rev-parse HEAD)"
+  [[ -n "$requested_full" && "$requested_full" == "$head_full" ]] || {
+    echo "deploy-production.sh only deploys the current checkout. Requested $requested_commit but HEAD is $current_commit." >&2
+    exit 2
+  }
+fi
+
+# Serialize production deployments so two shells/automation jobs cannot race image
+# promotion, migrations, or service recreation. releases/ is intentionally ignored.
+mkdir -p releases
+if command -v flock >/dev/null 2>&1; then
+  exec 9>releases/deploy-production.lock
+  flock -n 9 || { echo "Another production deployment is already running." >&2; exit 1; }
+fi
+
+# The build script also enforces this, but fail here with a cheap/clear message.
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Refusing to deploy a dirty production checkout. Commit/stash source changes first." >&2
+  echo ".env.production is gitignored and may be changed independently." >&2
+  exit 1
+fi
+
+release_commit="$current_commit"
+# Initialize a newly introduced auth key before any Compose interpolation or
+# environment fingerprint. Keep the existing key on every subsequent release.
+python3 scripts/configure-vps.py --env-file "$env_file" --auth-only
+initial_env_sha="$(sha256sum "$env_file" | awk '{print $1}')"
+
+echo "==> Production release ${release_commit}"
+echo "==> Environment fingerprint ${initial_env_sha}"
+existing_production=1
+for image in cs-fatoora-backend:production cs-fatoora-frontend:production cs-fatoora-rust-runtime:production cs-fatoora-rust-zatca:production; do
+  if ! docker image inspect "$image" >/dev/null 2>&1; then existing_production=0; break; fi
+done
+if [[ "$existing_production" -eq 1 ]]; then
+  DOCGEN_RUNTIME_VALIDATE_ONLY=1 bash scripts/apply-production-runtime.sh
+else
+  echo "No complete existing production image set; treating this as a bootstrap release and deferring image-aware preflight to the candidate gate."
+  docker compose --env-file "$env_file" -f docker-compose.vps.yml config -q
+fi
+
+echo "==> 1/4 Build fresh VPS release images from the current checkout"
+bash scripts/build-vps-images.sh
+
+env_sha="$(sha256sum "$env_file" | awk '{print $1}')"
+echo "==> 2/4 Run the non-destructive final release gate against those exact images/environment"
+bash scripts/final-release-gate.sh "$release_commit"
+post_gate_env_sha="$(sha256sum "$env_file" | awk '{print $1}')"
+[[ "$post_gate_env_sha" == "$env_sha" ]] || {
+  echo ".env.production changed while the final release gate was running; refusing promotion. Rerun deployment." >&2
+  exit 1
+}
+
+echo "==> 3/4 Promote the validated release images to :production"
+bash scripts/promote-vps-images.sh "$release_commit"
+
+# Never enter the mutable runtime phase unless every :production tag is exactly
+# the candidate image that passed the gate. This is the stale-image invariant.
+python3 - "$release_commit" <<'PY'
+import json
+import subprocess
+import sys
+
+commit = sys.argv[1]
+pairs = [
+    (f"cs-fatoora-backend:release-{commit}", "cs-fatoora-backend:production"),
+    (f"cs-fatoora-frontend:release-{commit}", "cs-fatoora-frontend:production"),
+    (f"cs-fatoora-rust-runtime:release-{commit}", "cs-fatoora-rust-runtime:production"),
+    (f"cs-fatoora-rust-zatca:release-{commit}", "cs-fatoora-rust-zatca:production"),
+]
+for release, production in pairs:
+    release_id = json.loads(subprocess.check_output(["docker", "image", "inspect", release], text=True))[0]["Id"]
+    production_id = json.loads(subprocess.check_output(["docker", "image", "inspect", production], text=True))[0]["Id"]
+    if release_id != production_id:
+        raise SystemExit(f"Promotion verification failed: {production} != {release}")
+    print(f"promotion verified: {production} -> {production_id}")
+PY
+
+echo "==> 4/4 Apply .env.production, migrations/static files, recreate services, and deep-health audit"
+bash scripts/apply-production-runtime.sh "$release_commit" "$env_sha"

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ document_label }}</title>
+  </head>
+  <body style="margin:0;background:#f6f7f9;color:#111827;font-family:Arial,Helvetica,sans-serif;line-height:1.5;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f7f9;padding:28px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border:1px solid #e5e7eb;border-radius:18px;overflow:hidden;">
+            <tr>
+              <td style="padding:28px 30px;border-bottom:1px solid #eef0f3;">
+                <div style="font-size:13px;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;">{{ brand.product_name }}</div>
+                <h1 style="font-size:24px;line-height:1.25;margin:10px 0 0;color:#111827;">{{ document_label }}</h1>
+                <p style="margin:8px 0 0;color:#4b5563;">{{ seller_name }} has sent you a secure ZATCA e-invoice document.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 30px;">
+                <p style="margin:0 0 18px;">Hello{% if recipient.name %} {{ recipient.name }}{% endif %},</p>
+                <p style="margin:0 0 20px;">Use the secure download page below to open the customer PDF{% if xml_url %} and official XML evidence{% endif %}.</p>
+                <p style="margin:0 0 24px;">
+                  <a href="{{ page_url|default:pdf_url }}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:13px 20px;border-radius:10px;font-weight:700;">Open secure invoice page</a>
+                </p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e5e7eb;border-radius:14px;margin:0 0 22px;">
+                  <tr><td style="padding:12px 16px;color:#6b7280;width:150px;">Document</td><td style="padding:12px 16px;color:#111827;font-weight:700;">{{ document_label }}</td></tr>
+                  <tr><td style="padding:12px 16px;color:#6b7280;border-top:1px solid #eef0f3;">Reference</td><td style="padding:12px 16px;border-top:1px solid #eef0f3;">{{ document_reference }}</td></tr>
+                  {% if total_amount %}<tr><td style="padding:12px 16px;color:#6b7280;border-top:1px solid #eef0f3;">Total</td><td style="padding:12px 16px;border-top:1px solid #eef0f3;">{{ total_amount }} {{ currency }}</td></tr>{% endif %}
+                </table>
+                {% if note %}
+                  <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px;margin-bottom:22px;">
+                    <strong>Message from {{ seller_name }}</strong>
+                    <p style="margin:8px 0 0;color:#374151;white-space:pre-wrap;">{{ note }}</p>
+                  </div>
+                {% endif %}
+                <p style="margin:0;color:#6b7280;font-size:13px;">These secure links expire in {{ expires_in_label }}. If the link expires, ask {{ seller_name }} to resend the document.</p>
+                <p style="margin:16px 0 0;color:#6b7280;font-size:13px;">Direct PDF link: <a href="{{ pdf_url }}" style="color:#111827;">Download PDF</a>{% if xml_url %}<br>Official XML: <a href="{{ xml_url }}" style="color:#111827;">Download XML</a>{% endif %}</p>
+              </td>
+            </tr>
+          </table>
+          {% if brand.support_email %}<p style="font-size:12px;color:#6b7280;margin:14px 0 0;">Support: {{ brand.support_email }}</p>{% endif %}
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

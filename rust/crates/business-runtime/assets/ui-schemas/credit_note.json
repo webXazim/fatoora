@@ -1,0 +1,277 @@
+{
+  "default": {
+    "document": "credit_note",
+    "version": "2.1.0",
+    "title": "Credit Note",
+    "description": "Create a structured credit note with issuer, recipient, and itemized lines.",
+    "default_format": "pdf",
+    "sections": [
+      {
+        "key": "document_info",
+        "title": "Document Information",
+        "fields": [
+          {
+            "name": "credit_note_number",
+            "type": "text",
+            "label": "Credit Note Number",
+            "required": true,
+            "placeholder": "CN-0001"
+          },
+          {
+            "name": "credit_note_date",
+            "type": "date",
+            "label": "Credit Note Date",
+            "required": true
+          },
+          {
+            "name": "currency",
+            "type": "text",
+            "label": "Currency",
+            "required": true,
+            "default": "SAR",
+            "placeholder": "SAR"
+          },
+          {
+            "name": "reference_document_number",
+            "type": "text",
+            "label": "Reference Document Number",
+            "required": false,
+            "placeholder": "Original invoice or reference number"
+          },
+          {
+            "name": "reason",
+            "type": "textarea",
+            "label": "Reason",
+            "required": false,
+            "rows": 3,
+            "placeholder": "Reason for issuing the credit note"
+          },
+          {
+            "name": "notes",
+            "type": "textarea",
+            "label": "Notes",
+            "required": false,
+            "rows": 4,
+            "placeholder": "Additional notes"
+          }
+        ]
+      },
+      {
+        "key": "issuer_section",
+        "title": "Issuer",
+        "fields": [
+          {
+            "name": "issuer",
+            "type": "object",
+            "label": "Issuer",
+            "required": true,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Issuer Name",
+                "required": true,
+                "placeholder": "Your company name"
+              },
+              {
+                "name": "name_ar",
+                "type": "text",
+                "label": "Issuer Name (Arabic)",
+                "required": false
+              },
+              {
+                "name": "vat_number",
+                "type": "text",
+                "label": "VAT Number",
+                "required": false
+              },
+              {
+                "name": "address",
+                "type": "textarea",
+                "label": "Address",
+                "required": false,
+                "rows": 3
+              },
+              {
+                "name": "city",
+                "type": "text",
+                "label": "City",
+                "required": false
+              },
+              {
+                "name": "country",
+                "type": "text",
+                "label": "Country",
+                "required": false,
+                "default": "Saudi Arabia"
+              },
+              {
+                "name": "email",
+                "type": "text",
+                "label": "Email",
+                "required": false
+              },
+              {
+                "name": "phone",
+                "type": "text",
+                "label": "Phone",
+                "required": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "recipient_section",
+        "title": "Recipient",
+        "fields": [
+          {
+            "name": "recipient",
+            "type": "object",
+            "label": "Recipient",
+            "required": true,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Recipient Name",
+                "required": true,
+                "placeholder": "Customer or company name"
+              },
+              {
+                "name": "name_ar",
+                "type": "text",
+                "label": "Recipient Name (Arabic)",
+                "required": false
+              },
+              {
+                "name": "vat_number",
+                "type": "text",
+                "label": "VAT Number",
+                "required": false
+              },
+              {
+                "name": "address",
+                "type": "textarea",
+                "label": "Address",
+                "required": false,
+                "rows": 3
+              },
+              {
+                "name": "city",
+                "type": "text",
+                "label": "City",
+                "required": false
+              },
+              {
+                "name": "country",
+                "type": "text",
+                "label": "Country",
+                "required": false,
+                "default": "Saudi Arabia"
+              },
+              {
+                "name": "email",
+                "type": "text",
+                "label": "Email",
+                "required": false
+              },
+              {
+                "name": "phone",
+                "type": "text",
+                "label": "Phone",
+                "required": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "items",
+        "title": "Items",
+        "fields": [
+          {
+            "name": "items",
+            "type": "array",
+            "label": "Items",
+            "required": true,
+            "min_items": 1,
+            "add_button_label": "Add Item",
+            "item": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "description",
+                  "type": "text",
+                  "label": "Description",
+                  "required": true,
+                  "placeholder": "Item or service description"
+                },
+                {
+                  "name": "quantity",
+                  "type": "number",
+                  "label": "Quantity",
+                  "required": true,
+                  "default": 1,
+                  "min": 0.0001,
+                  "step": "0.01"
+                },
+                {
+                  "name": "unit_price",
+                  "type": "number",
+                  "label": "Unit Price",
+                  "required": true,
+                  "default": 0,
+                  "min": 0,
+                  "step": "0.01"
+                },
+                {
+                  "name": "tax_rate",
+                  "type": "number",
+                  "label": "Tax Rate (%)",
+                  "required": false,
+                  "default": 0,
+                  "min": 0,
+                  "step": "0.01"
+                },
+                {
+                  "name": "discount_value",
+                  "type": "number",
+                  "label": "Discount Value",
+                  "required": false,
+                  "default": 0,
+                  "min": 0,
+                  "step": "0.01"
+                },
+                {
+                  "name": "discount_type",
+                  "type": "select",
+                  "label": "Discount Type",
+                  "required": false,
+                  "default": "#",
+                  "options": [
+                    {
+                      "label": "Fixed",
+                      "value": "#"
+                    },
+                    {
+                      "label": "Percent",
+                      "value": "%"
+                    }
+                  ]
+                },
+                {
+                  "name": "remarks",
+                  "type": "textarea",
+                  "label": "Remarks",
+                  "required": false,
+                  "rows": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

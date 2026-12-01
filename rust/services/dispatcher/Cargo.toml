@@ -1,0 +1,20 @@
+[package]
+name = "docgen-runtime-dispatcher"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bytes.workspace = true
+docgen-database = { path = "../../crates/database" }
+docgen-events = { path = "../../crates/events" }
+docgen-jobs = { path = "../../crates/jobs" }
+docgen-runtime-config = { path = "../../crates/runtime-config" }
+docgen-telemetry = { path = "../../crates/telemetry" }
+futures-util.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

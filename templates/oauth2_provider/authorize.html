@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/auth-assets/docs.svg"><title>Continue · CS Fatoora</title>
+<style>
+/* Repository-owned OAuth consent presentation: Lunar Graphite v1. */
+:root{--page:#f7f7f7;--paper:#ffffff;--ink:#121211;--muted:#656565;--line:#e5e4e4;--action:#121211;--hover:#313131;--on-action:#ffffff;--focus:#403f40;--error:#a83232;--error-bg:#fff0f0;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--page:#121211;--paper:#313131;--ink:#ededed;--muted:#c5c4c4;--line:#656565;--action:#e5e4e4;--hover:#ffffff;--on-action:#121211;--focus:#e5e4e4;--error:#ffb4b4;--error-bg:#3f2222;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:safe center;padding:24px;background:var(--page);color:var(--ink);font:14px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.card{width:min(460px,100%);padding:28px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgb(0 0 0 / .08)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:32px;font-size:20px;font-weight:600}.brand img{width:56px;height:56px;object-fit:contain}
+h1{margin:0 0 12px;font-size:32px;font-weight:600;line-height:1.2;letter-spacing:-.035em;overflow-wrap:anywhere}
+p{color:var(--muted);margin:12px 0;overflow-wrap:anywhere}.actions{display:flex;align-items:center;gap:16px;margin-top:28px}
+button{font:inherit;font-weight:600;cursor:pointer;min-height:48px;border-radius:8px}.allow{flex:1;background:var(--action);color:var(--on-action);border:1px solid var(--action);padding:12px 18px}.allow:hover{background:var(--hover)}.cancel{background:transparent;color:var(--ink);border:0;padding:12px 8px}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}details{margin-top:24px;color:var(--muted);font-size:13px}summary{cursor:pointer;min-height:44px}ul{padding-inline-start:20px}li{margin:6px 0;overflow-wrap:anywhere}
+.error{padding:12px 14px;border:1px solid var(--error);border-radius:8px;background:var(--error-bg);color:var(--error)}
+@media(max-width:540px){body{padding:20px}.card{padding:24px}h1{font-size:27px}.brand{font-size:17px}.brand img{width:40px;height:40px}}
+</style></head>
+<body><main class="card" aria-labelledby="consent-title">
+<div class="brand"><img src="{{ application_logo|default:'/auth-assets/docs.svg' }}" alt="">{% if application_logo %}{{ application_display_name }}{% else %}CS Fatoora{% endif %}</div>
+{% if error %}<h1 id="consent-title">Unable to continue</h1><p class="error" role="alert">{{ error.description }}</p>
+{% else %}<h1 id="consent-title">Continue to {{ application_display_name|default:application.name }}</h1>
+<p>Use your CrescentSphere account to sign in.</p>
+<details><summary>Information shared</summary><ul>{% for scope in scopes_descriptions %}<li>{{ scope }}</li>{% endfor %}</ul></details>
+<form method="post">{% csrf_token %}{% for field in form %}{% if field.is_hidden %}{{ field }}{% endif %}{% endfor %}
+<div class="actions"><button class="allow" type="submit" name="allow" value="Authorize">Continue</button><button class="cancel" type="submit" name="cancel" value="Cancel">Cancel</button></div></form>
+{% endif %}</main></body></html>

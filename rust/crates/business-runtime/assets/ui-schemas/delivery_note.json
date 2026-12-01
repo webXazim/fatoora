@@ -1,0 +1,208 @@
+{
+  "default": {
+    "title": "Delivery Note",
+    "description": "Operational delivery confirmation with supplier/customer selectors, logistics details, and received-by acknowledgement.",
+    "document": "delivery_note",
+    "version": "4.0.0",
+    "layout": "enterprise_document",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "experience": {
+      "recommended_renderer": "custom_page",
+      "custom_page_key": "delivery_note",
+      "route_hint": "/documents/new/delivery_note"
+    },
+    "selectors": {
+      "supplier_party_id": {
+        "label": "Supplier",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "customer_party_id": {
+        "label": "Customer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true
+      }
+    },
+    "sections": [
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column"
+      },
+      {
+        "key": "document_info",
+        "title": "Delivery Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Delivered Items",
+        "layout": "table"
+      },
+      {
+        "key": "notes",
+        "title": "Notes",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "supplier_party_id",
+        "label": "Supplier",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half"
+      },
+      {
+        "name": "customer_party_id",
+        "label": "Customer",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half"
+      },
+      {
+        "name": "delivery_note_number",
+        "label": "Delivery Note Number",
+        "type": "text",
+        "required": true,
+        "section": "document_info",
+        "width": "half",
+        "placeholder": "DN-2026-0001"
+      },
+      {
+        "name": "delivery_date",
+        "label": "Delivery Date",
+        "type": "date",
+        "required": true,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "reference",
+        "label": "Reference",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "reference_document_number",
+        "label": "Reference Document Number",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "delivery_method",
+        "label": "Delivery Method",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "transport_reference",
+        "label": "Transport Reference",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "delivered_by",
+        "label": "Delivered By",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "received_by",
+        "label": "Received By",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "delivery_address",
+        "label": "Delivery Address",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 3
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4
+      }
+    ],
+    "items": {
+      "label": "Delivered Items",
+      "section": "items",
+      "allow_add_remove": true,
+      "allow_reorder": true,
+      "columns": [
+        {
+          "name": "sku",
+          "label": "SKU",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "label": "Unit",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01
+        },
+        {
+          "name": "remarks",
+          "label": "Remarks",
+          "type": "textarea",
+          "required": false
+        }
+      ]
+    },
+    "actions": {
+      "save_draft": true,
+      "preview_pdf": true,
+      "generate": true,
+      "regenerate": true,
+      "submit_for_approval": true,
+      "issue": true,
+      "void": true
+    }
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "default": {
+    "title": "Purchase Order",
+    "description": "Internal and vendor-facing purchase order with business-party selectors, ordered items, commercial terms, and delivery controls.",
+    "document": "purchase_order",
+    "version": "4.0.0",
+    "layout": "enterprise_document",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "experience": {
+      "recommended_renderer": "custom_page",
+      "custom_page_key": "purchase_order",
+      "route_hint": "/documents/new/purchase_order"
+    },
+    "selectors": {
+      "buyer_party_id": {
+        "label": "Buyer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true
+      },
+      "supplier_party_id": {
+        "label": "Supplier",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      }
+    },
+    "sections": [
+      {
+        "key": "parties",
+        "title": "Parties",
+        "description": "Select the buying business and the supplier receiving this order.",
+        "layout": "two_column"
+      },
+      {
+        "key": "document_info",
+        "title": "Order Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Items",
+        "layout": "table"
+      },
+      {
+        "key": "notes",
+        "title": "Terms & Notes",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "buyer_party_id",
+        "label": "Buyer",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half"
+      },
+      {
+        "name": "supplier_party_id",
+        "label": "Supplier",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half"
+      },
+      {
+        "name": "po_number",
+        "label": "PO Number",
+        "type": "text",
+        "required": true,
+        "section": "document_info",
+        "width": "half",
+        "placeholder": "PO-2026-0001"
+      },
+      {
+        "name": "po_date",
+        "label": "PO Date",
+        "type": "date",
+        "required": true,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "delivery_date",
+        "label": "Requested Delivery Date",
+        "type": "date",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "subject",
+        "label": "Subject",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "reference",
+        "label": "Reference",
+        "type": "text",
+        "required": false,
+        "section": "document_info",
+        "width": "half"
+      },
+      {
+        "name": "payment_terms",
+        "label": "Payment Terms",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 3
+      },
+      {
+        "name": "delivery_terms",
+        "label": "Delivery Terms",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 3
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4
+      },
+      {
+        "name": "terms",
+        "label": "Terms & Conditions",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4
+      }
+    ],
+    "items": {
+      "label": "Ordered Items",
+      "section": "items",
+      "allow_add_remove": true,
+      "allow_reorder": true,
+      "columns": [
+        {
+          "name": "sku",
+          "label": "SKU",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "label": "Unit",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01
+        },
+        {
+          "name": "unit_price",
+          "label": "Unit Price",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        },
+        {
+          "name": "tax_rate",
+          "label": "Tax %",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        },
+        {
+          "name": "discount_value",
+          "label": "Discount",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        },
+        {
+          "name": "discount_type",
+          "label": "Discount Type",
+          "type": "select",
+          "required": false,
+          "default": "amount",
+          "options": [
+            {
+              "label": "Amount",
+              "value": "amount"
+            },
+            {
+              "label": "Percent",
+              "value": "percent"
+            }
+          ]
+        },
+        {
+          "name": "remarks",
+          "label": "Remarks",
+          "type": "textarea",
+          "required": false
+        },
+        {
+          "name": "line_total",
+          "label": "Line Total",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        }
+      ]
+    },
+    "actions": {
+      "save_draft": true,
+      "preview_pdf": true,
+      "generate": true,
+      "regenerate": true,
+      "submit_for_approval": true,
+      "issue": true,
+      "void": true
+    }
+  }
+}

@@ -1,0 +1,124 @@
+@layer cs-system-appearance {
+  html[data-appearance-changing] *, html[data-appearance-changing] *::before, html[data-appearance-changing] *::after { transition: none !important; }
+}
+/* CS Fatoora owns this stylesheet. Lunar Graphite design specification v1. */
+:root {
+  --cs-bg: #f7f7f7;
+  --cs-surface: #ffffff;
+  --cs-surface-subtle: #ededed;
+  --cs-surface-hover: #e5e4e4;
+  --cs-text: #121211;
+  --cs-text-muted: #656565;
+  --cs-divider: #e5e4e4;
+  --cs-control-border: #8c8b8b;
+  --cs-action: #121211;
+  --cs-action-hover: #313131;
+  --cs-on-action: #ffffff;
+  --cs-focus: #403f40;
+  --cs-action-soft: #ededed;
+  --cs-danger: #a83232;
+  --cs-danger-hover: #882626;
+  --cs-danger-bg: #fff0f0;
+  --cs-on-danger: #ffffff;
+  --cs-success: #22633c;
+  --cs-success-bg: #eaf5ed;
+  --cs-warning: #765315;
+  --cs-warning-bg: #fff5df;
+  --cs-info: #335c7d;
+  --cs-info-bg: #edf4fa;
+  --cs-overlay: rgb(0 0 0 / .48);
+  --cs-header: rgb(255 255 255 / .96);
+  --cs-shadow: 0 12px 36px rgb(0 0 0 / .08);
+  --cs-shadow-small: 0 1px 3px rgb(0 0 0 / .06);
+  --cs-focus-shadow: 0 0 0 3px rgb(64 63 64 / .18);
+  --cs-color-scheme: light;
+  --cs-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cs-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --cs-radius-control: 8px;
+  --cs-radius-panel: 12px;
+  --cs-radius-dialog: 16px;
+  --cs-space-1: 4px;
+  --cs-space-2: 8px;
+  --cs-space-3: 12px;
+  --cs-space-4: 16px;
+  --cs-space-6: 24px;
+  --cs-space-8: 32px;
+  --cs-motion: 160ms ease;
+  color-scheme: light;
+  background: var(--cs-bg);
+  color: var(--cs-text);
+  font-family: var(--cs-font);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cs-bg: #121211;
+    --cs-surface: #313131;
+    --cs-surface-subtle: #232323;
+    --cs-surface-hover: #403f40;
+    --cs-text: #ededed;
+    --cs-text-muted: #c5c4c4;
+    --cs-divider: #4b4b4b;
+    --cs-control-border: #8c8b8b;
+    --cs-action: #e5e4e4;
+    --cs-action-hover: #ffffff;
+    --cs-on-action: #121211;
+    --cs-focus: #e5e4e4;
+    --cs-action-soft: #403f40;
+    --cs-danger: #ffb4b4;
+    --cs-danger-hover: #ffcaca;
+    --cs-danger-bg: #3f2222;
+    --cs-on-danger: #351717;
+    --cs-success: #a8d8b6;
+    --cs-success-bg: #21392a;
+    --cs-warning: #f0d28c;
+    --cs-warning-bg: #3d311d;
+    --cs-info: #b1d1ed;
+    --cs-info-bg: #233443;
+    --cs-overlay: rgb(0 0 0 / .64);
+    --cs-header: rgb(49 49 49 / .96);
+    --cs-shadow: 0 16px 48px rgb(0 0 0 / .32);
+    --cs-shadow-small: 0 1px 3px rgb(0 0 0 / .24);
+    --cs-focus-shadow: 0 0 0 3px rgb(229 228 228 / .24);
+    --cs-color-scheme: dark;
+    color-scheme: dark;
+  }
+}
+
+body { background: var(--cs-bg); color: var(--cs-text); }
+::selection { background: var(--cs-action); color: var(--cs-on-action); }
+
+@media print {
+  :root {
+  --cs-bg: #f7f7f7;
+  --cs-surface: #ffffff;
+  --cs-surface-subtle: #ededed;
+  --cs-surface-hover: #e5e4e4;
+  --cs-text: #121211;
+  --cs-text-muted: #656565;
+  --cs-divider: #e5e4e4;
+  --cs-control-border: #8c8b8b;
+  --cs-action: #121211;
+  --cs-action-hover: #313131;
+  --cs-on-action: #ffffff;
+  --cs-focus: #403f40;
+  --cs-action-soft: #ededed;
+  --cs-danger: #a83232;
+  --cs-danger-hover: #882626;
+  --cs-danger-bg: #fff0f0;
+  --cs-on-danger: #ffffff;
+  --cs-success: #22633c;
+  --cs-success-bg: #eaf5ed;
+  --cs-warning: #765315;
+  --cs-warning-bg: #fff5df;
+  --cs-info: #335c7d;
+  --cs-info-bg: #edf4fa;
+  --cs-overlay: rgb(0 0 0 / .48);
+  --cs-header: rgb(255 255 255 / .96);
+  --cs-shadow: 0 12px 36px rgb(0 0 0 / .08);
+  --cs-shadow-small: 0 1px 3px rgb(0 0 0 / .06);
+  --cs-focus-shadow: 0 0 0 3px rgb(64 63 64 / .18);
+    color-scheme: light;
+    --cs-color-scheme: light;
+  }
+}

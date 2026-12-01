@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {nativeReviewCanSubmit} from "./round4NativeReviewRules.ts";
+const source={schemaVersion:"workforce-native-run-source.v1",nativeReviewEnabled:true,reviewGateVersion:"workforce-native-run-review.v1",finalApprovalEnabled:false};
+test("only staging-enabled Approved source may reach review",()=>assert.equal(nativeReviewCanSubmit(source,"Approved",0,"Open",true),true));
+test("cannot review legacy or missing source",()=>{for(const v of [null,{}, {...source,nativeReviewEnabled:false},{...source,reviewGateVersion:"other"}]) assert.equal(nativeReviewCanSubmit(v,"Approved",0,"Open",true),false)});
+test("feature switch refuses review",()=>assert.equal(nativeReviewCanSubmit(source,"Approved",0,"Open",false),false));
+test("review blocked for stale or unresolved status",()=>{for(const status of ["Open","Locked","Returned"])assert.equal(nativeReviewCanSubmit(source,status,0,"Open",true),false)});
+test("review blocked for unresolved employee calculations",()=>assert.equal(nativeReviewCanSubmit(source,"Approved",1,"Open",true),false));
+test("review blocked after period change",()=>assert.equal(nativeReviewCanSubmit(source,"Approved",0,"Review",true),false));

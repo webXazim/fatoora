@@ -1,0 +1,177 @@
+/* Upgrade 112 — explicitly owned styles extracted from the frozen Upgrade 111 cascade. */
+
+.toast-region {position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+  display: grid;
+  gap: 0.75rem;
+  width: min(26rem, calc(100vw - 2rem));
+  pointer-events: none;}
+
+.toast {pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--cs-divider);
+  border-radius: 1rem;
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.14);
+  padding: 0.9rem 1rem;
+  font-size: 0.92rem;
+  line-height: 1.45;}
+
+.toast button {border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0;}
+
+.toast-success {border-left: 5px solid var(--cs-success);}
+
+.toast-error {border-left: 5px double var(--cs-danger);}
+
+.toast-warning {border-left: 5px dashed var(--cs-warning);}
+
+.toast-info {border-left: 5px solid var(--cs-info);}
+
+.error-boundary-card {
+  width: min(32rem, 100%);
+}
+
+.network-status-banner {position: sticky;
+  top: 0;
+  z-index: 900;
+  border-bottom: 1px solid var(--cs-divider);
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  padding: 0.75rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;}
+
+.ops-state-page {min-height: 100svh; display: grid; place-items: center; padding: 32px; background: linear-gradient(135deg, var(--cs-surface), var(--cs-surface-subtle));}
+
+.ops-state-card {width: min(460px, 100%); border: 1px solid var(--dg-line); border-radius: 30px; background: var(--cs-surface); box-shadow: var(--dg-shadow); padding: 30px; display: grid; justify-items: start; gap: 12px;}
+
+.ops-state-card strong,
+.ops-state-card h1 {margin: 0; font-size: 1.4rem; letter-spacing: -.045em;}
+
+.ops-state-card span:not(.ops-state-mark),
+.ops-state-card p {color: var(--dg-muted); line-height: 1.55; margin: 0;}
+
+.ops-state-mark {width: 46px; height: 46px; display: grid; place-items: center; border-radius: 16px; background: var(--cs-surface); color: var(--cs-text); font-weight: 600; letter-spacing: -.06em;}
+
+.ops-state-card--error .ops-state-mark {background: var(--cs-danger-bg);}
+
+.network-status-banner {position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; border: 1px solid var(--cs-divider); border-radius: 999px; background: var(--cs-surface); color: var(--cs-text); padding: 12px 18px; box-shadow: var(--dg-shadow); font-weight: 600; max-width: min(720px, calc(100vw - 28px)); text-align: center;}
+
+.toast-region {position: fixed; right: 22px; bottom: 22px; z-index: 1200; display: grid; gap: 10px; width: min(420px, calc(100vw - 30px));}
+
+.toast {border: 1px solid var(--dg-line); border-radius: 18px; background: var(--cs-surface); color: var(--cs-text); box-shadow: var(--dg-shadow-soft); padding: 12px 12px 12px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; font-weight: 600;}
+
+.toast-error,
+.toast-warning {border-color: var(--cs-danger);}
+
+.toast-success {background: var(--cs-success-bg); color: var(--cs-success); border-color: var(--cs-success);}
+
+.toast button {border: 0; background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer;}
+
+@media (max-width: 760px)  {
+.toast-region {left: 15px; right: 15px; width: auto;}
+}
+
+.network-status-banner {border: 1px solid var(--dg-line) !important;
+  border-radius: var(--dg-radius) !important;
+  background: var(--cs-surface) !important;
+  color: var(--cs-text) !important;
+  box-shadow: none !important;}
+
+.network-status-banner {border: 1px solid var(--dg-line) !important;
+  border-radius: var(--dg-radius-lg) !important;
+  background: var(--cs-surface) !important;
+  color: var(--dg-ink) !important;
+  box-shadow: none !important;}
+
+@media (max-width: 640px)  {
+.toast-region,
+.network-status-banner {left: var(--dg-mobile-gutter) !important;
+    right: var(--dg-mobile-gutter) !important;
+    width: auto !important;
+    max-width: none !important;}
+}
+
+.ops-state-page {width: 100% !important;
+  min-width: 0 !important;
+  padding-inline: var(--dg-shell-gutter) !important;}
+
+.ops-state-card {width: min(100%, 1120px) !important;
+  max-width: 100% !important;}
+
+
+/* Shared recovery controls are explicitly owned; no generic .btn/.topbar classes. */
+.ops-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ops-error-boundary .ops-state-card {
+  border-radius: 16px;
+}
+
+.ops-error-boundary--section {
+  display: grid;
+  justify-items: center;
+  padding: 32px 0;
+}
+
+.shared-button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--cs-divider);
+  border-radius: var(--cs-radius-control);
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.shared-button--secondary {
+  border-color: var(--dg-line);
+  background: var(--cs-surface);
+  color: var(--cs-text);
+}
+
+.shared-button:hover:not(:disabled) {
+  border-color: var(--cs-divider);
+}
+
+.shared-button--secondary:hover:not(:disabled) {
+  background: var(--cs-surface-hover);
+}
+
+.shared-button:focus-visible {
+  outline: 2px solid var(--cs-focus);
+  outline-offset: 2px;
+}
+
+.shared-button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+.shared-button--loading {
+  cursor: progress;
+}

@@ -1,0 +1,89 @@
+name: CS Fatoora validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/fatoora
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/fatoora/package-lock.json
+      - run: npm ci
+      - run: npm run test:routes
+      - run: npm run test:auth-native
+      - run: npm run build
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: cargo test --workspace --locked
+
+  django:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: fatoora
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fatoora-ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fatoora"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: fatoora
+      DB_USER: postgres
+      DB_PASSWORD: fatoora-ci-password
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements/dev.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python -m pytest -q tests/test_fatoora_scope.py
+      - name: Test the Phase 2 control plane
+        run: |
+          python - <<'PY'
+          import pytest
+          from scripts.phase2_production_release_gate import PHASE2_TESTS, _default_env
+          import os
+          os.environ.update(_default_env())
+          raise SystemExit(pytest.main(["-q", *PHASE2_TESTS]))
+          PY
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose --env-file .env.production.example -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - run: docker compose --env-file .env.production.example -f docker-compose.vps.yml config --quiet
+        env:
+          DOCGEN_ENV_FILE: .env.production.example

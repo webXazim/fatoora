@@ -1,0 +1,230 @@
+{
+  "default": {
+    "title": "Quotation",
+    "description": "Saudi-style quotation with business-party selectors, dynamic commercial rows, bank details, and custom-page metadata.",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "default_vat_rate": 15,
+    "layout": "enterprise_quotation",
+    "version": "4.0.0",
+    "experience": {
+      "recommended_renderer": "custom_page",
+      "custom_page_key": "quotation",
+      "route_hint": "/documents/new/quotation"
+    },
+    "selectors": {
+      "seller_party_id": {
+        "label": "Seller",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "buyer_party_id": {
+        "label": "Buyer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true
+      }
+    },
+    "sections": [
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column",
+        "description": "Select the seller and buyer before preparing commercial rows."
+      },
+      {
+        "key": "quotation_details",
+        "title": "Quotation Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Quotation Rows",
+        "layout": "table"
+      },
+      {
+        "key": "notes",
+        "title": "Notes & Terms",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "seller_party_id",
+        "label": "Seller",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select seller"
+      },
+      {
+        "name": "buyer_party_id",
+        "label": "Buyer",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select buyer"
+      },
+      {
+        "name": "quotation_number",
+        "label": "Quotation Number",
+        "type": "text",
+        "required": true,
+        "section": "quotation_details",
+        "width": "half",
+        "placeholder": "QT-2026-0001"
+      },
+      {
+        "name": "quotation_date",
+        "label": "Quotation Date",
+        "type": "date",
+        "required": true,
+        "section": "quotation_details",
+        "width": "half"
+      },
+      {
+        "name": "valid_until",
+        "label": "Valid Until",
+        "type": "date",
+        "required": false,
+        "section": "quotation_details",
+        "width": "half"
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "quotation_details",
+        "width": "half"
+      },
+      {
+        "name": "vat_rate",
+        "label": "VAT Rate",
+        "type": "number",
+        "required": true,
+        "default": 15,
+        "section": "quotation_details",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "suffix": "%"
+      },
+      {
+        "name": "subject",
+        "label": "Subject",
+        "type": "text",
+        "required": false,
+        "section": "quotation_details",
+        "width": "half"
+      },
+      {
+        "name": "intro_note",
+        "label": "Introduction",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 3
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4
+      },
+      {
+        "name": "terms",
+        "label": "Terms & Conditions",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4
+      }
+    ],
+    "items": {
+      "label": "Quotation Items",
+      "section": "items",
+      "allow_reorder": true,
+      "allow_add_remove": true,
+      "columns": [
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01
+        },
+        {
+          "name": "unit_price",
+          "label": "Rate",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        },
+        {
+          "name": "discount_value",
+          "label": "Discount",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        },
+        {
+          "name": "discount_type",
+          "label": "Type",
+          "type": "select",
+          "required": false,
+          "default": "#",
+          "options": [
+            {
+              "label": "Fixed",
+              "value": "#"
+            },
+            {
+              "label": "Percent",
+              "value": "%"
+            }
+          ]
+        },
+        {
+          "name": "line_total",
+          "label": "Amount",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01
+        }
+      ]
+    },
+    "dynamic_columns": {
+      "enabled": true,
+      "hidden_in_main_ui": true,
+      "label": "Extra columns"
+    },
+    "actions": {
+      "save_draft": true,
+      "preview_pdf": true,
+      "generate": true,
+      "regenerate": true,
+      "submit_for_approval": true,
+      "issue": true,
+      "void": true
+    }
+  }
+}

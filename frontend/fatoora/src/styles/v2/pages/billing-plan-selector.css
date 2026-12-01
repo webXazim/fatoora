@@ -1,0 +1,198 @@
+@layer ui-v2-pages {
+  .ui-v2-billing-plans-intro { padding-bottom: 2px; }
+
+  .ui-v2-billing-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .ui-v2-billing-plan-card {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 12px;
+    min-width: 0;
+    min-height: 318px;
+    padding: 16px;
+    border: 1px solid var(--ui-v2-border);
+    border-radius: var(--ui-v2-radius-lg);
+    background: var(--ui-v2-surface);
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  .ui-v2-billing-plan-card[data-selected="true"] {
+    border-color: color-mix(in srgb, var(--ui-v2-text) 48%, var(--ui-v2-border));
+    background: color-mix(in srgb, var(--ui-v2-surface-subtle) 38%, var(--ui-v2-surface));
+  }
+
+  .ui-v2-billing-plan-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ui-v2-billing-plan-card__head > div:first-child {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .ui-v2-billing-plan-card h3 {
+    margin: 0;
+    color: var(--ui-v2-text);
+    font-size: 16px;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  .ui-v2-billing-plan-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .ui-v2-billing-plan-card__badges span {
+    min-height: 19px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 7px;
+    border: 1px solid var(--ui-v2-border);
+    border-radius: 4px;
+    color: var(--ui-v2-text-secondary);
+    background: var(--ui-v2-surface);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .ui-v2-billing-plan-card__audience {
+    margin: 0;
+    min-height: 42px;
+    color: var(--ui-v2-text-muted);
+    font-size: 11px;
+    line-height: 1.48;
+  }
+
+  .ui-v2-billing-plan-facts {
+    display: grid;
+    align-content: start;
+    gap: 0;
+    margin: 0;
+    min-width: 0;
+    border-top: 1px solid var(--ui-v2-border);
+  }
+
+  .ui-v2-billing-plan-facts > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 37px;
+    border-bottom: 1px solid var(--ui-v2-border);
+  }
+
+  .ui-v2-billing-plan-facts dt,
+  .ui-v2-billing-plan-facts dd {
+    margin: 0;
+  }
+
+  .ui-v2-billing-plan-facts dt {
+    color: var(--ui-v2-text-muted);
+    font-size: 11px;
+  }
+
+  .ui-v2-billing-plan-facts dd {
+    color: var(--ui-v2-text);
+    font-size: 11px;
+    font-weight: 650;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .ui-v2-billing-plan-select {
+    width: 100%;
+    justify-content: center;
+    margin-top: 2px;
+  }
+
+  .ui-v2-billing-plan-select[disabled] {
+    opacity: 1;
+    cursor: default;
+  }
+
+  .ui-v2-billing-plan-selection-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr);
+    min-width: 0;
+    border: 1px solid var(--ui-v2-border);
+    border-radius: var(--cs-radius-control);
+    background: var(--ui-v2-surface);
+    overflow: hidden;
+  }
+
+  .ui-v2-billing-plan-selection-summary > div {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    padding: 14px 15px;
+  }
+
+  .ui-v2-billing-plan-selection-summary > div + div {
+    border-left: 1px solid var(--ui-v2-border);
+    background: var(--ui-v2-surface-subtle);
+  }
+
+  .ui-v2-billing-plan-selection-summary strong {
+    color: var(--ui-v2-text);
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 680;
+  }
+
+  .ui-v2-billing-plan-selection-summary p,
+  .ui-v2-billing-plan-selection-summary small {
+    margin: 0;
+    color: var(--ui-v2-text-muted);
+    font-size: 11px;
+    line-height: 1.48;
+  }
+
+  .ui-v2-billing-plan-selection-summary__rule > span {
+    color: var(--ui-v2-text-muted);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .ui-v2-billing-plans-context { margin-top: 0; }
+
+  @media (max-width: 1080px) {
+    .ui-v2-billing-plan-grid { grid-template-columns: 1fr; }
+    .ui-v2-billing-plan-card { min-height: 0; }
+    .ui-v2-billing-plan-card__audience { min-height: 0; }
+    .ui-v2-billing-plan-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+  }
+
+  @media (max-width: 760px) {
+    .ui-v2-billing-plan-facts { grid-template-columns: 1fr; }
+    .ui-v2-billing-plan-selection-summary { grid-template-columns: 1fr; }
+    .ui-v2-billing-plan-selection-summary > div + div { border-left: 0; border-top: 1px solid var(--ui-v2-border); }
+  }
+
+  @media (max-width: 520px) {
+    .ui-v2-billing-plan-card { padding: 14px; }
+    .ui-v2-billing-plan-card__head { display: grid; }
+    .ui-v2-billing-plan-card__badges { justify-content: flex-start; }
+    .ui-v2-billing-plan-facts > div { grid-template-columns: 1fr; gap: 3px; padding: 8px 0; }
+    .ui-v2-billing-plan-facts dd { text-align: left; white-space: normal; }
+  }
+}

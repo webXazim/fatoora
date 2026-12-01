@@ -1,0 +1,56 @@
+/* Auth pages use the shared CrescentSphere design. Account chooser remains local. */
+@import "../auth-system.css";
+
+.account-choice-backdrop {position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: var(--cs-overlay); backdrop-filter: blur(8px);}
+
+.account-choice-modal {position: relative; width: min(100%, 460px); max-height: min(720px, calc(100dvh - 40px)); overflow: auto; padding: 28px; border: 1px solid var(--cs-divider); border-radius: 24px; outline: none; background: var(--cs-surface); box-shadow: 0 28px 80px rgb(0 0 0 / .24); color: var(--cs-text);}
+
+.account-choice-modal > h2 {margin: 24px 0 8px; font-size: 1.7rem; letter-spacing: -.035em;}
+
+.account-choice-modal > p {margin: 0; color: var(--cs-text-muted); line-height: 1.55;}
+
+.account-choice-close {position: absolute; top: 18px; right: 18px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--cs-surface); color: var(--cs-text-muted); font-size: 22px; cursor: pointer;}
+
+.account-choice-brand {display: flex; align-items: center; gap: 10px; padding-right: 40px; font-weight: 600;}
+
+.account-choice-brand > span,
+.account-choice-avatar {display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; background: var(--cs-surface); color: var(--cs-text); font-size: 11px; font-weight: 600;}
+
+.account-choice-list {display: grid; gap: 8px; margin-top: 22px;}
+
+.account-choice-row {display: grid; grid-template-columns: 1fr auto; align-items: center; border: 1px solid var(--cs-divider); border-radius: 15px; overflow: hidden;}
+
+.account-choice-account {min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px; border: 0; background: var(--cs-surface); text-align: left; cursor: pointer;}
+
+.account-choice-account > span:last-child {min-width: 0; display: grid; gap: 2px;}
+
+.account-choice-account strong,
+.account-choice-account small {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+
+.account-choice-account small {color: var(--cs-text-muted);}
+
+.account-choice-forget {align-self: stretch; padding: 0 14px; border: 0; border-left: 1px solid var(--cs-divider); background: var(--cs-surface); color: var(--cs-text-muted); font-weight: 600; cursor: pointer;}
+
+.account-choice-account:hover,
+.account-choice-forget:hover {background: var(--cs-surface-hover);}
+
+.account-choice-empty {display: grid; gap: 4px; margin-top: 22px; padding: 18px; border: 1px dashed var(--cs-divider); border-radius: 15px; background: var(--cs-surface);}
+
+.account-choice-empty span,
+.account-choice-note {color: var(--cs-text-muted); font-size: 13px;}
+
+.account-choice-error {margin-top: 14px; padding: 11px 13px; border-radius: 12px; background: var(--cs-danger-bg); color: var(--cs-danger); font-size: 14px;}
+
+.account-choice-primary {width: 100%; min-height: 50px; margin-top: 18px; border: 0; border-radius: 14px; background: var(--cs-action); color: var(--cs-on-action); font: inherit; font-weight: 600; cursor: pointer;}
+
+.account-choice-primary:disabled {opacity: .6; cursor: wait;}
+
+.account-choice-note {margin-top: 10px !important; text-align: center;}
+
+@media (max-width: 520px)  {
+
+.account-choice-modal {padding: 22px; border-radius: 20px;}
+}
+
+
+/* Also used by account-security forms outside the public auth shell. */

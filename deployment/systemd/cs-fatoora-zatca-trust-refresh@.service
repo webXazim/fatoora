@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh authenticated ZATCA %i revocation lists
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/apps/cs-fatoora/current
+ExecStart=/bin/bash /srv/apps/cs-fatoora/scripts/refresh-zatca-trust.sh %i
+TimeoutStartSec=180

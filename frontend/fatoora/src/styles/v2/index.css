@@ -1,0 +1,85 @@
+@layer ui-v2-reset, ui-v2-tokens, ui-v2-base, ui-v2-layout, ui-v2-components, ui-v2-patterns, ui-v2-pages, ui-v2-utilities;
+
+@import "./foundation/tokens.css";
+@import "./foundation/reset.css";
+@import "./foundation/typography.css";
+@import "./foundation/accessibility.css";
+
+@import "./layout/page.css";
+@import "./layout/shell.css";
+@import "./layout/sidebar.css";
+@import "./layout/topbar.css";
+@import "./layout/responsive.css";
+@import "./layout/refinements.css";
+
+@import "./components/button.css";
+@import "./components/form.css";
+@import "./components/form-drawer.css";
+@import "./components/status.css";
+@import "./components/tabs.css";
+@import "./components/table.css";
+@import "./components/menu.css";
+@import "./components/command.css";
+@import "./components/empty-state.css";
+@import "./components/skeleton.css";
+
+@import "./patterns/metrics.css";
+@import "./patterns/filter-bar.css";
+@import "./patterns/register.css";
+@import "./patterns/management.css";
+@import "./patterns/administration.css";
+@import "./patterns/line-items.css";
+@import "./patterns/builder.css";
+@import "./patterns/precleanup-invoice-line-table.css";
+@import "./patterns/builder-families.css";
+@import "./patterns/command-bar.css";
+@import "./patterns/states.css";
+
+@import "./pages/documents.css";
+@import "./pages/reports.css";
+@import "./pages/zatca.css";
+@import "./pages/zatca-onboarding.css";
+@import "./pages/zatca-scale-integrations.css";
+@import "./pages/zatca-platform-operations.css";
+@import "./pages/phase2-accounting.css";
+@import "./pages/phase2-sales.css";
+@import "./pages/phase2-parties.css";
+@import "./pages/phase2-controls.css";
+@import "./pages/account.css";
+@import "./pages/billing-production.css";
+@import "./pages/billing-overview-dashboard.css";
+@import "./pages/billing-usage-storage.css";
+@import "./pages/billing-plan-selector.css";
+@import "./pages/billing-product-configurator.css";
+@import "./pages/billing-storage-configurator.css";
+@import "./pages/billing-pricing-engine.css";
+@import "./pages/billing-subscription-summary.css";
+@import "./pages/billing-subscription-change.css";
+@import "./pages/billing-checkout-review.css";
+@import "./pages/billing-payment-lifecycle.css";
+@import "./pages/billing-product-activation.css";
+
+@import "./pages/business-administration.css";
+
+/* UI v2 presentation layer for the self-contained shared RichTextEditor. */
+@import "./patterns/rich-text-field.css";
+@import "./components/search-hardening.css";
+
+@import "./foundation/final-hardening.css";
+@import "./patterns/phase2-production-controls.css";
+@import "./foundation/application-consistency.css";
+
+@import "./pages/module-financial.css";
+
+@import "./foundation/scrolling-hardening.css";
+
+@import "./pages/billing-product-cancellation.css";
+@import "./pages/billing-administration.css";
+
+@import "./pages/business-users-production.css";
+
+@import "./pages/billing-production-freeze.css";
+
+@import "./foundation/control-isolation.css";
+
+@import "./foundation/release-hardening.css";

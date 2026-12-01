@@ -1,0 +1,363 @@
+/* CS docs authentication. Repository-owned Lunar Graphite implementation. */
+.cs-auth.cs-auth {
+  --auth-ink: var(--cs-text);
+  --auth-muted: var(--cs-text-muted);
+  --auth-line: var(--cs-divider);
+  --auth-accent: var(--cs-action);
+  --auth-soft: var(--cs-surface-subtle);
+  --auth-error: var(--cs-danger);
+  --auth-paper: var(--cs-surface);
+  /* Service controls inherit the same neutral palette inside account screens. */
+  --foreground: var(--cs-text);
+  --foreground-soft: var(--cs-text-muted);
+  --muted: var(--cs-text-muted);
+  --surface: var(--cs-surface);
+  --surface-subtle: var(--cs-surface-subtle);
+  --surface-hover: var(--cs-surface-hover);
+  --border: var(--cs-divider);
+  --border-strong: var(--cs-control-border);
+  --accent: var(--cs-action);
+  --accent-hover: var(--cs-action-hover);
+  --accent-contrast: var(--cs-on-action);
+  --accent-subtle: var(--cs-action-soft);
+  --focus-ring: var(--cs-focus);
+  --warning-surface: var(--cs-warning-bg);
+  --warning-text: var(--cs-warning);
+  --warning-border: var(--cs-warning-bg);
+  --ms-color-ink: var(--cs-text);
+  --ms-color-ink-muted: var(--cs-text-muted);
+  --ms-color-line: var(--cs-divider);
+  --ms-color-surface: var(--cs-surface);
+  --ms-color-surface-subtle: var(--cs-surface-subtle);
+  color-scheme: var(--cs-color-scheme);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  background: var(--cs-surface);
+  color: var(--auth-ink);
+  font-family: var(--cs-font);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.cs-auth *, .cs-auth *::before, .cs-auth *::after { box-sizing: border-box; }
+.cs-auth :is(button, input, select, textarea) { font-family: var(--cs-font); }
+.cs-auth :is(p, h1, h2, small, label, a, button) { overflow-wrap: anywhere; }
+.cs-auth :is(.auth-premium__intro, .auth-aside__copy, .auth-aside__body) { margin-block: auto; }
+.cs-auth .cs-auth-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 3vh, 40px) 32px;
+  background: transparent;
+}
+.cs-auth .cs-auth-card {
+  display: block;
+  flex: none;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 460px);
+  max-width: 460px;
+  min-width: 0;
+  margin: 0;
+  padding: 28px;
+  border: 1px solid var(--auth-line);
+  border-radius: 20px;
+  background: var(--cs-surface);
+  box-shadow: 0 12px 48px #00000008;
+  color: var(--auth-ink);
+  text-align: start;
+}
+.cs-auth .cs-auth-brand { display: flex; visibility: visible; align-items: center; margin: 0 0 24px; }
+.cs-auth .cs-auth-heading { margin: 0 0 20px; }
+.cs-auth .cs-auth-card :is(h1, h2) {
+  margin: 8px 0 12px;
+  color: var(--auth-ink);
+  font: 600 clamp(27px, 2.5vw, 32px)/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -.035em;
+}
+.cs-auth .cs-auth-heading > :is(p, .auth-content__description),
+.cs-auth .cs-auth-card > p:not([role]) { margin: 0 0 24px; color: var(--auth-muted); font-size: 14px; line-height: 1.65; }
+.cs-auth :is(.eyebrow, .auth-kicker, .auth-pro__panel-header > span, .otp-pro-eyebrow) {
+  color: var(--auth-accent); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+}
+.cs-auth :is(form, .auth-fields) { display: grid; gap: 18px; }
+.cs-auth.cs-auth label:not(:is(.remember, .checkbox-field, .vault-checkbox, .auth-pro__terms)) {
+  display: grid; gap: 8px; color: var(--auth-ink); font: 600 13px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none;
+}
+.cs-auth input:not(:is([type="checkbox"], [type="radio"])) {
+  width: 100%; min-width: 0; min-height: 48px; height: 48px; padding: 11px 14px;
+  border: 1px solid var(--auth-line); border-radius: var(--cs-radius-control); outline: none;
+  background: var(--cs-surface); color: var(--auth-ink); font-size: 16px; font-weight: 400; line-height: 1.5;
+  letter-spacing: 0; text-transform: none; box-shadow: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.cs-auth input::placeholder { color: var(--cs-text-muted); opacity: 1; }
+.cs-auth input:not([type="checkbox"]):focus { border-color: var(--auth-accent); box-shadow: var(--cs-focus-shadow); }
+.cs-auth input[aria-invalid="true"] { border-color: var(--auth-error); }
+.cs-auth input:is([type="checkbox"], [type="radio"]) { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--auth-accent); color: var(--auth-ink); }
+.cs-auth :is(.remember, .checkbox-field, .vault-checkbox, .auth-pro__terms) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--auth-muted); font-size: 13px; font-weight: 400; letter-spacing: 0; line-height: 1.55; text-transform: none;
+}
+.cs-auth :is(.checkbox-field, .vault-checkbox, .auth-pro__terms) { flex-wrap: nowrap; align-items: flex-start; }
+.cs-auth :is(.checkbox-field, .vault-checkbox, .auth-pro__terms) input { margin-top: 2px; }
+.cs-auth :is(.auth-submit, button[type="submit"], .button--primary, .button-primary, .button-dark, .button-coral, .ui-button--primary, .btn--primary, .ms-button--primary, .otp-pro-primary, .auth-pro__link-button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 48px; height: auto; margin: 4px 0 0; padding: 12px 18px;
+  border: 1px solid var(--auth-accent); border-radius: var(--cs-radius-control); background: var(--auth-accent);
+  color: var(--cs-text); box-shadow: none; font-size: 14px; font-weight: 650; letter-spacing: 0; line-height: 1.5; text-transform: none; text-decoration: none; cursor: pointer;
+}
+.cs-auth :is(.auth-submit, button[type="submit"], .button--primary, .button-primary, .button-dark, .button-coral, .btn--primary):hover:not(:disabled) { background: var(--cs-action-hover); border-color: var(--cs-divider); color: var(--cs-on-action); transform: none; }
+.cs-auth :is(button, a):focus-visible { outline: 3px solid color-mix(in srgb, var(--cs-focus) 40%, transparent); outline-offset: 3px; }
+.cs-auth button:disabled { opacity: .55; cursor: not-allowed; }
+.cs-auth :is(.auth-federation-button, .auth-pro__secondary, .auth-pro__outline, .otp-pro-outline) {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 8px;
+  padding: 11px 14px; border: 1px solid var(--auth-line); border-radius: var(--cs-radius-control); background: var(--cs-surface); color: var(--auth-ink); box-shadow: none; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.cs-auth :is(.auth-links, .auth-switch, .auth-foot, .auth-pro__switch, .auth-pro__signup-prompt) {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px;
+  margin: 24px 0 0; padding: 0; border: 0; background: transparent; color: var(--auth-muted); font-size: 13px; text-align: center;
+}
+.cs-auth :is(a:not(.cs-brand__trigger), .text-button, .text-link, .auth-link-button, .auth-pro__text-action, .auth-links button) { color: var(--auth-accent); font-size: 13px; font-weight: 600; }
+.cs-auth :is(.text-button, .text-link, .auth-link-button, .auth-pro__text-action, .auth-links button) { min-height: 44px; border: 0; background: transparent; padding-block: 8px; cursor: pointer; }
+.cs-auth :is(.auth-legal, .auth-footnote, .auth-main__footnote, .settings-hint, .vault-field-hint, small) { color: var(--auth-muted); font-size: 12px; line-height: 1.6; letter-spacing: 0; }
+.cs-auth :is(.auth-legal, .auth-footnote, .auth-main__footnote) { max-width: 420px; margin: 20px 0 0; }
+.cs-auth :is(.auth-alert, .auth-error, .auth-field-error, .form-error, .vault-error, .auth-pro__error, .notice--danger) {
+  display: block; margin: 0; padding: 12px 14px; border: 1px solid var(--cs-danger); border-radius: var(--cs-radius-control); background: var(--cs-danger-bg); color: var(--auth-error); font: 400 13px/1.6 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.cs-auth :is(.auth-success, .form-success, .auth-pro__success, .notice--success) {
+  margin: 0; padding: 14px; border: 1px solid var(--cs-success); border-radius: 10px; background: var(--cs-success-bg); color: var(--cs-success); font: 400 13px/1.6 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.cs-auth :is(.auth-pro__note, .auth-locked-card, .notice--info, .preview-notice, .vault-temporary-notice) { margin-block: 18px 0; padding: 12px 14px; border: 1px solid var(--auth-line); border-radius: 10px; background: var(--auth-soft); color: var(--auth-muted); font-size: 12px; line-height: 1.6; }
+.cs-auth :is(.auth-alert, .auth-success) :is(strong, span) { display: block; }
+.cs-auth :is(.auth-pro__divider, .auth-federation-divider) { display: flex; align-items: center; gap: 16px; margin: 24px 0 12px; color: var(--auth-muted); font-size: 12px; }
+.cs-auth :is(.auth-pro__divider, .auth-federation-divider)::before,
+.cs-auth :is(.auth-pro__divider, .auth-federation-divider)::after { content: ""; flex: 1; height: 1px; background: var(--auth-line); }
+.cs-auth :is(.auth-password-field, .auth-password-wrap, .password-field) { position: relative; display: block; }
+.cs-auth :is(.auth-password-field, .auth-password-wrap, .password-field) input { padding-inline-end: 64px; }
+.cs-auth :is(.auth-show-password, .password-field button) { position: absolute; inset-inline-end: 4px; top: 2px; transform: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: 8px; border: 0; border-radius: var(--cs-radius-control); background: transparent; color: var(--auth-muted); font-size: 12px; }
+.cs-auth :is(.otp-pro-inputs, .cs-auth-otp) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 20px 0; direction: ltr; }
+.cs-auth input[autocomplete="one-time-code"]:not(.otp-pro-inputs input) { text-align: center; font-size: 22px; letter-spacing: .22em; direction: ltr; }
+.cs-auth :is(.auth-icon, .otp-pro-icon, .round-symbol) { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 20px; border: 1px solid var(--auth-line); border-radius: 12px; background: var(--auth-soft); color: var(--auth-accent); box-shadow: none; }
+.cs-auth :is(.auth-pro__form label > div, .cs-auth-input-wrap) { display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--auth-line); border-radius: var(--cs-radius-control); background: var(--cs-surface); color: var(--auth-muted); }
+.cs-auth :is(.auth-pro__form label > div, .cs-auth-input-wrap):focus-within { border-color: var(--auth-accent); box-shadow: var(--cs-focus-shadow); }
+.cs-auth :is(.auth-pro__form label > div, .cs-auth-input-wrap) input { border: 0; border-radius: 0; padding-inline: 0; background: transparent; box-shadow: none; outline: none; }
+.cs-auth :is(.auth-pro__form label > div, .cs-auth-input-wrap) input:focus { border: 0; box-shadow: none; outline: none; }
+/* Password alternatives share a baseline and equal touch targets. */
+.cs-auth.cs-auth :is(.auth-form-meta, .auth-pro__line) {
+  display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between;
+  align-items: center; gap: 8px 24px;
+}
+.cs-auth.cs-auth :is(.auth-form-meta, .auth-pro__line) > :is(a, button) {
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  width: auto; min-height: 44px; margin: 0; padding: 8px 0; border: 0;
+  background: transparent; color: var(--auth-muted); font-size: 13px;
+  font-weight: 500; line-height: 1.5; text-decoration: none;
+}
+.cs-auth.cs-auth :is(.auth-form-meta, .auth-pro__line) > :is(a, button):hover {
+  color: var(--auth-ink); text-decoration: underline; text-underline-offset: 3px;
+}
+.cs-auth :is(.auth-pro__brand-logo, .auth-pro__brand > span) { display: inline-flex; width: 32px; height: 32px; padding: 0; background: transparent; }
+.cs-auth a:is(.auth-submit, .button--primary, .button-primary, .button-dark, .button-coral, .ui-button--primary, .ms-button--primary, .auth-pro__link-button) { color: var(--cs-text); }
+.cs-auth :is(a, button) { font-family: var(--cs-font); text-transform: none; }
+.cs-auth :is(.text-button, .text-link, .auth-links button) { letter-spacing: 0; }
+.cs-auth .cs-auth-card :is(.auth-switch, .auth-foot, .auth-pro__switch, .auth-pro__signup-prompt) { margin: 24px 0 0; }
+.cs-auth .auth-help { margin-top: 24px; color: var(--auth-muted); font-size: 12px; }
+.cs-auth .auth-help summary { min-height: 44px; cursor: pointer; }
+.cs-auth .auth-help summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--cs-focus) 40%, transparent); outline-offset: 3px; }
+.cs-auth form.cs-auth-card { display: grid; gap: 16px; }
+.cs-auth :is(.ui-button--secondary, .ui-button--quiet) { min-height: 44px; border-radius: var(--cs-radius-control); color: var(--auth-ink); font-size: 13px; }
+.cs-auth :is(.otp-pro-timer, .otp-pro-resend) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--auth-muted); font-size: 13px; }
+.cs-auth .service-brand-switcher__trigger { justify-content: flex-start; gap: 12px; color: var(--auth-ink); font-size: 17px; line-height: 1.25; }
+.cs-auth .service-brand-switcher__trigger > strong { font: inherit; font-weight: 600; letter-spacing: -.02em; color: inherit; }
+.cs-auth .service-brand-switcher__mark { width: 40px; height: 40px; flex-basis: 40px; }
+@media (min-width: 960px) {
+  .cs-auth .service-brand-switcher__trigger { gap: 14px; font-size: 20px; }
+  .cs-auth .service-brand-switcher__mark { width: 56px; height: 56px; flex-basis: 56px; }
+}
+.cs-auth.cs-auth--compact { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: safe center; justify-items: center; gap: 0; padding: 24px; }
+.cs-auth.cs-auth--compact > header { width: min(100%, 460px); padding: 0; margin-bottom: 28px; }
+.cs-auth.cs-auth--compact > .cs-auth-panel { min-height: 0; height: auto; overflow: visible; width: 100%; padding: 0; }
+@media (max-width: 959px) {
+  .cs-auth.cs-auth { grid-template-columns: minmax(0, 1fr); }
+  .cs-auth .cs-auth-panel { min-height: 0; padding: 24px; }
+  .cs-auth > .cs-auth-card { margin: 0 auto; }
+}
+@media (max-width: 540px) {
+  .cs-auth.cs-auth, .cs-auth.cs-auth--compact { display: flex; flex-direction: column; justify-content: flex-start; padding: 0; background: var(--cs-surface); }
+  .cs-auth .cs-auth-panel { justify-content: flex-start; flex: 1; min-height: 0; height: auto; gap: 16px; padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .cs-auth .cs-auth-card { width: 100%; max-width: 460px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+  .cs-auth > .cs-auth-card { margin: 0 auto; padding: 24px 20px; }
+  .cs-auth .cs-auth-brand { margin-bottom: 24px; }
+  .cs-auth .cs-auth-heading { margin-bottom: 24px; }
+  .cs-auth.cs-auth--compact > header { padding: 24px 20px 0; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-auth *, .cs-auth *::before, .cs-auth *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .cs-auth input, .cs-auth button, .cs-auth .cs-auth-card { border: 1px solid CanvasText; }
+}
+.cs-auth .ms-support-invitation-copy h1 { font-size: 28px; }
+
+/* Keep status content neutral even when a service has its own success palette. */
+.cs-auth :is(.auth-success, .form-success, .auth-pro__success, .notice--success, .notice--info) > :is(strong, span, svg) { color: var(--auth-ink); }
+.cs-auth :is(.auth-success, .form-success, .auth-pro__success, .notice--success, .notice--info) p { margin: 8px 0 0; color: var(--auth-muted); }
+.cs-auth :is(.muted, .auth-status, .auth-demo, .public-kicker, .auth-eyebrow, .auth-pro__eyebrow) { color: var(--auth-muted); }
+.cs-auth :is(.auth-trust-row span, .auth-premium__eyebrow-dot) { border-color: var(--auth-line); background: var(--auth-soft); color: var(--auth-ink); }
+.cs-auth .field > span:first-child { color: var(--auth-ink); font: inherit; }
+@media (max-height: 800px) and (min-width: 541px) {
+  .cs-auth .cs-auth-brand { margin-bottom: 16px; }
+  .cs-auth .cs-auth-heading { margin-bottom: 16px; }
+  .cs-auth :is(form, .auth-fields) { gap: 14px; }
+}
+
+/* Account security controls share the auth screen typography in every service. */
+.cs-mfa-dialog, .cs-authenticator-settings, .cs-device-sessions {
+  font-family: var(--cs-font);
+  line-height: 1.5;
+  color: var(--cs-text);
+}
+.cs-authenticator-settings, .cs-device-sessions {
+  box-sizing: border-box;
+  background: var(--cs-surface);
+  border: 1px solid var(--cs-divider);
+  border-radius: 14px;
+  padding: 20px;
+  margin: 16px 0;
+  width: 100%;
+}
+.cs-mfa-dialog h2, .cs-authenticator-settings h3, .cs-device-sessions h3 { margin: 0 0 12px; line-height: 1.25; }
+.cs-mfa-dialog form, .cs-authenticator-settings form { display: flex; flex-direction: column; gap: 12px; }
+.cs-mfa-dialog label, .cs-authenticator-settings label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.cs-mfa-dialog input, .cs-authenticator-settings input {
+  box-sizing: border-box; width: 100%; min-height: 44px; border: 1px solid var(--cs-control-border);
+  border-radius: var(--cs-radius-control); padding: 10px 12px; color: var(--cs-text); background: var(--cs-surface); font: inherit;
+}
+.cs-mfa-dialog button, .cs-authenticator-settings button, .cs-device-sessions button {
+  box-sizing: border-box; min-height: 44px; border: 1px solid var(--cs-divider); border-radius: var(--cs-radius-control);
+  padding: 10px 14px; color: var(--cs-text); background: var(--cs-surface); font: inherit; cursor: pointer;
+  margin: 4px 4px 4px 0; max-width: 100%;
+}
+.cs-mfa-dialog button[type=submit], .cs-authenticator-settings button[type=submit] { color: var(--cs-on-action); background: var(--cs-action); border-color: var(--cs-divider); font-weight: 650; }
+.cs-mfa-dialog :focus-visible, .cs-authenticator-settings :focus-visible, .cs-device-sessions :focus-visible { outline: 3px solid var(--cs-focus); outline-offset: 3px; }
+.cs-mfa-dialog button:disabled, .cs-authenticator-settings button:disabled, .cs-device-sessions button:disabled { opacity: .55; cursor: default; }
+.cs-mfa-dialog::backdrop { background: var(--cs-overlay); }
+
+/* These rules must remain authoritative when product CSS loads after auth CSS. */
+.cs-auth.cs-auth.cs-auth label:not(.remember),
+.cs-auth.cs-auth label > span { color: var(--auth-ink); }
+.cs-auth.cs-auth input:not([type=checkbox]):not([type=radio]) { font-size: 16px; }
+.cs-mfa-dialog input, .cs-authenticator-settings input { font-size: 16px; }
+
+.auth-account-picker__choices { border: 0; padding: 12px 0 0; margin: 0; display: grid; gap: 8px; }
+.auth-account-picker__choices legend { padding: 8px 0; font-weight: 600; }
+.auth-account-picker__choices button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; }
+.auth-account-picker__choices p { font-size: 13px; color: var(--auth-muted); }
+
+/* AuthScreen owns geometry; product layouts must not style its controls. */
+.cs-auth.cs-auth.cs-auth-screen :is(.cs-auth-content, .cs-auth-content > section, .cs-auth-recovery) { display: grid; gap: 24px; min-width: 0; }
+.cs-auth.cs-auth.cs-auth-screen #auth-form-content > *, .cs-auth.cs-auth.cs-auth-screen .cs-auth-content > section > *, .cs-auth.cs-auth.cs-auth-screen .cs-auth-recovery > * { margin-block: 0; }
+.cs-auth.cs-auth.cs-auth-screen #auth-form-content .cs-auth-account-prompt { margin: 0; }
+.cs-auth.cs-auth.cs-auth-screen form > :is(div, p, section, fieldset) { margin-block: 0; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-panel { padding: 24px; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-card { width: min(100%, 460px); max-width: 460px; padding: 28px; border-radius: 20px; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-brand { margin: 0 0 24px; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-heading { margin: 0; padding: 0; text-align: left; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-heading h1 { margin: 0; font: 600 32px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.035em; }
+/* Keep step announcements without drawing a form-control ring on the title. */
+.cs-auth .cs-auth-heading h1:focus { outline: none; box-shadow: none; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-heading p { margin: 12px 0 0; color: var(--auth-muted); font-size: 14px; }
+.cs-auth.cs-auth.cs-auth-screen form { display: grid; gap: 18px; margin: 0; padding: 0; }
+.cs-auth.cs-auth.cs-auth-screen label:not(:has(input[type=checkbox], input[type=radio])) { display: grid; gap: 8px; margin: 0; font: 500 13px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
+.cs-auth.cs-auth.cs-auth-screen input:not([type=checkbox]):not([type=radio]) { display: block; box-sizing: border-box; width: 100%; height: 48px; min-height: 48px; margin: 0; padding: 11px 14px; border: 1px solid var(--cs-control-border); border-radius: var(--cs-radius-control); background: var(--auth-paper); font: 400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif; color: var(--auth-ink); }
+.cs-auth.cs-auth.cs-auth-screen .cs-email-code-form > p[role=status] { margin: 0; color: var(--auth-muted); font: 400 13px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; }
+.cs-auth.cs-auth.cs-auth-screen input.cs-auth-code:not([type=checkbox]):not([type=radio]) { padding: 10px 14px; font: 500 22px/26px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: .22em; text-align: center; direction: ltr; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-code-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-code-actions :is(a,button) { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 44px; margin: 0; padding: 8px 0; border: 0; background: transparent; color: var(--auth-ink); font: 500 13px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none; box-shadow: none; }
+.cs-auth.cs-auth.cs-auth-screen :is(.cs-auth-note,.cs-auth-code-form > p[role=status]) { margin: 0; padding: 0; border: 0; background: transparent; color: var(--auth-muted); font: 400 13px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-heading strong { color: var(--auth-ink); font-weight: 500; overflow-wrap: anywhere; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-password { position: relative; display: block; width: 100%; border: 0; padding: 0; margin: 0; background: transparent; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-password input { padding-right: 70px !important; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-password button { position: absolute; inset: 2px 2px 2px auto; display: inline-flex; align-items: center; justify-content: center; width: 62px; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--cs-radius-control); background: transparent; color: var(--auth-muted); font: 500 13px/1 Inter, ui-sans-serif, system-ui, sans-serif; text-transform: none; box-shadow: none; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-login-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0; padding: 0; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-login-options :is(a,button) { display: inline-flex; align-items: center; justify-content: flex-start; width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--auth-muted); font: 500 13px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none; text-transform: none; box-shadow: none; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-login-options a { justify-content: flex-end; text-align: right; }
+.cs-auth.cs-auth.cs-auth-screen button[type=submit] { min-height: 48px; height: 48px; margin: 0; border-radius: var(--cs-radius-control); font: 600 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-account-prompt { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin: 32px 0 0; padding: 0; color: var(--auth-muted); font: 400 13px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; text-align: center; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-account-prompt a { color: var(--auth-ink); font-weight: 500; text-decoration: none; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-policy { margin: 32px 0 0; color: var(--auth-muted); font: 400 12px/1.7 Inter, ui-sans-serif, system-ui, sans-serif; text-align: center; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-skip { position: absolute; top: 8px; left: 8px; z-index: 100; transform: translateY(-200%); background: var(--cs-surface); padding: 8px; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-skip:focus { transform: none; }
+.cs-auth.cs-auth.cs-auth-screen :is(.auth-alert,.auth-pro__error,.vault-error,.error-notice,[role=alert]) { margin: 0; padding: 12px 14px; border: 1px solid var(--cs-danger); border-radius: 10px; background: var(--cs-danger-bg); color: var(--auth-error); font: 400 13px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-policy a { font: inherit; color: var(--auth-ink); }
+.cs-mfa-dialog .cs-auth-password { display: block; position: relative; width: 100%; }
+.cs-mfa-dialog .cs-auth-password input { width: 100%; height: 48px; padding: 11px 70px 11px 14px; border: 1px solid var(--cs-control-border); border-radius: var(--cs-radius-control); background: var(--cs-surface); color: var(--cs-text); font-size: 16px; }
+.cs-mfa-dialog .cs-auth-password button { position: absolute; inset: 2px 2px 2px auto; min-height: 44px; width: 62px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--cs-text-muted); font-size: 13px; }
+@media(max-width: 480px) {
+  .cs-auth.cs-auth.cs-auth-screen .cs-auth-panel { padding: 16px; }
+  .cs-auth.cs-auth.cs-auth-screen .cs-auth-card { padding: 24px; }
+  .cs-auth.cs-auth.cs-auth-screen .cs-auth-heading h1 { font-size: 28px; }
+}
+@media(max-width: 360px) {
+  .cs-auth.cs-auth.cs-auth-screen .cs-auth-login-options :is(a,button) { font-size: 12px; }
+}
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-field-label { display: flex; align-items: center; gap: 8px; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-forget-history { display: inline-flex; align-items: center; min-height: 44px; margin: 8px 0 0; padding: 0; border: 0; background: transparent; color: var(--auth-muted); font: inherit; text-decoration: underline; cursor: pointer; box-shadow: none; }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-method-tag, .cs-account-menu.cs-account-menu .cs-auth-method-tag { display: inline-flex; flex: none; align-items: center; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 7px; border: 0; border-radius: 5px; background: var(--cs-surface); color: var(--cs-text-muted); font: 500 11px/1.3 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker { min-width: 0; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker__choices { min-width: 0; padding: 0; gap: 4px; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker :is(.auth-account-picker__trigger, .auth-federation-button) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 11px 12px; border: 1px solid var(--cs-control-border); border-radius: var(--cs-radius-control); background: var(--auth-paper); color: var(--auth-ink); font: 500 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; text-transform: none; cursor: pointer; box-shadow: none; user-select: none; transition: border-color .12s, background-color .12s; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker img { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker .auth-account-picker__label { display: block; flex: 1; width: auto; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: start; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker__trigger:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 3px; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker__trigger[aria-expanded=true] { border-color: var(--cs-divider); background: var(--cs-surface); }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker :is(.auth-account-picker__trigger, .auth-federation-button):hover:not(:disabled) { background: var(--cs-surface-hover); transform: none; box-shadow: none; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker__chevron { flex: none; margin-inline-start: auto; color: var(--auth-muted); transition: transform .12s ease; }
+.cs-auth.cs-auth.cs-auth-screen .auth-account-picker__trigger[aria-expanded=true] .auth-account-picker__chevron { transform: rotate(180deg); }
+/* Body portal: keep the menu clear of scrolling/clipping form containers. */
+.cs-account-menu.cs-account-menu { position: fixed; z-index: 1000; box-sizing: border-box; display: grid; gap: 2px; margin: 0; padding: 6px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 1px solid var(--cs-divider); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); box-shadow: 0 8px 28px #0000001a, 0 2px 6px #00000008; color-scheme: var(--cs-color-scheme); font: 500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif; text-align: start; user-select: none; animation: cs-account-menu-in .12s ease-out; }
+.cs-account-menu.cs-account-menu .auth-federation-button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 10px; border-radius: var(--cs-radius-control); background: transparent; color: var(--cs-text); font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cs-account-menu.cs-account-menu .auth-federation-button:hover, .cs-account-menu.cs-account-menu .auth-federation-button:focus { background: var(--cs-surface-hover); color: var(--cs-text); transform: none; box-shadow: none; }
+.cs-account-menu.cs-account-menu .auth-federation-button:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-account-menu.cs-account-menu .auth-federation-button:disabled { opacity: .55; cursor: not-allowed; }
+.cs-account-menu.cs-account-menu .auth-federation-button > img { display: block; flex: none; width: 24px; height: 24px; object-fit: contain; }
+.cs-account-menu.cs-account-menu .auth-federation-button > .auth-account-picker__label { all: unset; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes cs-account-menu-in { from { opacity: 0; } to { opacity: 1; } }
+@media(prefers-reduced-motion: reduce) {
+  .cs-account-menu.cs-account-menu { animation: none; }
+  .cs-auth.cs-auth.cs-auth-screen .auth-account-picker :is(.auth-account-picker__trigger, .auth-account-picker__chevron) { transition: none; }
+}
+@media(forced-colors: active) {
+  .cs-account-menu.cs-account-menu { border-color: CanvasText; }
+  .cs-account-menu.cs-account-menu .auth-federation-button:focus { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+.cs-auth-account-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 24px; font-size: 13px; }
+
+/* System palette and complete primary-action pairing. */
+.cs-auth.cs-auth.cs-auth-screen { background: var(--cs-bg); }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-card { background: var(--cs-surface); border-radius: var(--cs-radius-dialog); box-shadow: var(--cs-shadow); }
+.cs-auth.cs-auth.cs-auth-screen button[type=submit] { background: var(--cs-action); border-color: var(--cs-action); color: var(--cs-on-action); }
+.cs-auth.cs-auth.cs-auth-screen button[type=submit]:hover:not(:disabled) { background: var(--cs-action-hover); border-color: var(--cs-action-hover); color: var(--cs-on-action); }
+.cs-auth.cs-auth.cs-auth-screen input:not([type=checkbox]):not([type=radio]):focus { border-color: var(--cs-focus); box-shadow: var(--cs-focus-shadow); }
+.cs-auth.cs-auth.cs-auth-screen .cs-auth-account-prompt a:hover { text-decoration: underline; text-underline-offset: 3px; }

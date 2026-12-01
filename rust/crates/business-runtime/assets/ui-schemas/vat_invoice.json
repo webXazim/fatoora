@@ -1,0 +1,1435 @@
+{
+  "phase1": {
+    "title": "VAT Invoice",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "default_vat_rate": 15,
+    "layout": "enterprise_invoice",
+    "version": "2.4.0",
+    "workspace_area": "phase1",
+    "experience_key": "phase1_classic",
+    "builder_style": "phase1_classic",
+    "frontend_builders": {
+      "phase1": "phase1_classic",
+      "phase2_b2b": "phase2_b2b",
+      "phase2_b2c": "phase2_b2c"
+    },
+    "phase2_profiles": {
+      "b2b": {
+        "label": "B2B Standard Tax Invoice",
+        "invoice_profile": "standard",
+        "phase2_lane": "b2b",
+        "builder_style": "phase2_b2b",
+        "buyer_vat_expected": true,
+        "buyer_selector_required": true,
+        "notes": [
+          "Use for business-to-business clearance flow.",
+          "Seller and buyer are expected to be business parties."
+        ]
+      },
+      "b2c": {
+        "label": "B2C Simplified Tax Invoice",
+        "invoice_profile": "simplified",
+        "phase2_lane": "b2c",
+        "builder_style": "phase2_b2c",
+        "buyer_vat_expected": false,
+        "buyer_selector_required": false,
+        "notes": [
+          "Use for business-to-consumer reporting flow.",
+          "Buyer VAT is normally not required."
+        ]
+      }
+    },
+    "selectors": {
+      "seller_party_id": {
+        "label": "Seller",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "buyer_party_id": {
+        "label": "Buyer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true,
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        }
+      }
+    },
+    "sections": [
+      {
+        "key": "phase_header",
+        "title": "Workflow",
+        "layout": "banner"
+      },
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column",
+        "description": "Select invoice parties before entering rows."
+      },
+      {
+        "key": "invoice_details",
+        "title": "Invoice Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Invoice Rows",
+        "layout": "table"
+      },
+      {
+        "key": "totals",
+        "title": "Totals",
+        "layout": "summary_panel"
+      },
+      {
+        "key": "notes",
+        "title": "Notes",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "workspace_area",
+        "label": "Workspace Area",
+        "type": "hidden",
+        "required": false,
+        "default": "phase1",
+        "section": "phase_header"
+      },
+      {
+        "name": "invoice_experience",
+        "label": "Invoice Experience",
+        "type": "hidden",
+        "required": false,
+        "default": "phase1_classic",
+        "section": "phase_header"
+      },
+      {
+        "name": "seller_party_id",
+        "label": "Seller",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select seller"
+      },
+      {
+        "name": "buyer_party_id",
+        "label": "Buyer",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select buyer",
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        },
+        "phase2_hidden": {
+          "b2c": true
+        },
+        "hidden": false,
+        "help_text": "Select the buyer party for this invoice."
+      },
+      {
+        "name": "invoice_profile",
+        "label": "Invoice Profile",
+        "type": "hidden",
+        "required": false,
+        "default": "standard",
+        "section": "invoice_details"
+      },
+      {
+        "name": "phase2_lane",
+        "label": "Phase 2 Lane",
+        "type": "hidden",
+        "required": false,
+        "default": "",
+        "section": "invoice_details"
+      },
+      {
+        "name": "invoice_number",
+        "label": "Invoice Number",
+        "type": "text",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "INV-0001"
+      },
+      {
+        "name": "invoice_date",
+        "label": "Invoice Date",
+        "type": "date",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "due_date",
+        "label": "Due Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "hidden": false
+      },
+      {
+        "name": "supply_date",
+        "label": "Supply Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "invoice_type",
+        "label": "Invoice Type",
+        "type": "select",
+        "required": false,
+        "default": "standard",
+        "section": "invoice_details",
+        "width": "half",
+        "options": [
+          {
+            "label": "Standard",
+            "value": "standard"
+          },
+          {
+            "label": "Simplified",
+            "value": "simplified"
+          },
+          {
+            "label": "Export",
+            "value": "export"
+          }
+        ]
+      },
+      {
+        "name": "po_number",
+        "label": "PO Number",
+        "type": "text",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "Purchase order number",
+        "hidden": false
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "vat_rate",
+        "label": "VAT Rate",
+        "type": "number",
+        "required": true,
+        "default": 15,
+        "section": "invoice_details",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "suffix": "%",
+        "calculation_role": "global_vat_rate"
+      },
+      {
+        "name": "shipping_charges",
+        "label": "Shipping Charges",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "section": "totals",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "calculation_role": "shipping_charges"
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4,
+        "placeholder": "Additional invoice notes or payment instructions"
+      }
+    ],
+    "items": {
+      "label": "Invoice Rows",
+      "section": "items",
+      "allow_reorder": true,
+      "allow_add_remove": true,
+      "realtime_calculation": true,
+      "row_calculation": {
+        "formula": "quantity * unit_price - discount",
+        "discount_field": "discount_value",
+        "discount_type_field": "discount_type",
+        "output_field": "line_total"
+      },
+      "columns": [
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Product/service description",
+          "table_width": "wide"
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "unit_price",
+          "label": "Unit Price",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_type",
+          "label": "Discount Type",
+          "type": "select",
+          "required": false,
+          "default": "#",
+          "options": [
+            {
+              "label": "Amount",
+              "value": "#"
+            },
+            {
+              "label": "Percent",
+              "value": "%"
+            }
+          ],
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_value",
+          "label": "Discount",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "line_total",
+          "label": "Line Total",
+          "type": "money",
+          "readonly": true,
+          "table_width": "narrow"
+        }
+      ]
+    },
+    "phase2_header": {
+      "eyebrow": "ZATCA E-Invoicing",
+      "title": "VAT Invoice Workspace",
+      "description": "Structured Saudi VAT invoice flow for day-to-day invoicing.",
+      "tone": "neutral"
+    },
+    "operator_hints": [
+      "Use this VAT invoice builder for regular Saudi tax invoicing.",
+      "For critical Phase 2 work, use the dedicated B2B or B2C workspace."
+    ],
+    "ui_contract": {
+      "frontend_builder": "phase1_classic",
+      "experience_key": "phase1_classic"
+    }
+  },
+  "phase2": {
+    "title": "ZATCA Phase 2 Invoice",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "default_vat_rate": 15,
+    "layout": "enterprise_invoice",
+    "version": "2.4.0",
+    "workspace_area": "phase2",
+    "experience_key": "phase2_selector",
+    "builder_style": "phase2_selector",
+    "frontend_builders": {
+      "phase1": "phase1_classic",
+      "phase2_b2b": "phase2_b2b",
+      "phase2_b2c": "phase2_b2c"
+    },
+    "phase2_profiles": {
+      "b2b": {
+        "label": "B2B Standard Tax Invoice",
+        "invoice_profile": "standard",
+        "phase2_lane": "b2b",
+        "builder_style": "phase2_b2b",
+        "buyer_vat_expected": true,
+        "buyer_selector_required": true,
+        "notes": [
+          "Use for business-to-business clearance flow.",
+          "Seller and buyer are expected to be business parties."
+        ]
+      },
+      "b2c": {
+        "label": "B2C Simplified Tax Invoice",
+        "invoice_profile": "simplified",
+        "phase2_lane": "b2c",
+        "builder_style": "phase2_b2c",
+        "buyer_vat_expected": false,
+        "buyer_selector_required": false,
+        "notes": [
+          "Use for business-to-consumer reporting flow.",
+          "Buyer VAT is normally not required."
+        ]
+      }
+    },
+    "selectors": {
+      "seller_party_id": {
+        "label": "Seller",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "buyer_party_id": {
+        "label": "Buyer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true,
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        }
+      }
+    },
+    "sections": [
+      {
+        "key": "phase_header",
+        "title": "Workflow",
+        "layout": "banner"
+      },
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column",
+        "description": "Select invoice parties before entering rows."
+      },
+      {
+        "key": "invoice_details",
+        "title": "Invoice Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Invoice Rows",
+        "layout": "table"
+      },
+      {
+        "key": "totals",
+        "title": "Totals",
+        "layout": "summary_panel"
+      },
+      {
+        "key": "notes",
+        "title": "Notes",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "workspace_area",
+        "label": "Workspace Area",
+        "type": "hidden",
+        "required": false,
+        "default": "phase2",
+        "section": "phase_header"
+      },
+      {
+        "name": "invoice_experience",
+        "label": "Invoice Experience",
+        "type": "hidden",
+        "required": false,
+        "default": "phase2_selector",
+        "section": "phase_header"
+      },
+      {
+        "name": "seller_party_id",
+        "label": "Seller",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select seller"
+      },
+      {
+        "name": "buyer_party_id",
+        "label": "Buyer",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select buyer",
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        },
+        "phase2_hidden": {
+          "b2c": true
+        }
+      },
+      {
+        "name": "invoice_profile",
+        "label": "Invoice Profile",
+        "type": "hidden",
+        "required": false,
+        "default": "standard",
+        "section": "invoice_details"
+      },
+      {
+        "name": "phase2_lane",
+        "label": "Phase 2 Lane",
+        "type": "hidden",
+        "required": false,
+        "default": "",
+        "section": "invoice_details"
+      },
+      {
+        "name": "invoice_number",
+        "label": "Invoice Number",
+        "type": "text",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "INV-0001"
+      },
+      {
+        "name": "invoice_date",
+        "label": "Invoice Date",
+        "type": "date",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "due_date",
+        "label": "Due Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "supply_date",
+        "label": "Supply Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "invoice_type",
+        "label": "Invoice Type",
+        "type": "select",
+        "required": false,
+        "default": "standard",
+        "section": "invoice_details",
+        "width": "half",
+        "options": [
+          {
+            "label": "Standard",
+            "value": "standard"
+          },
+          {
+            "label": "Simplified",
+            "value": "simplified"
+          },
+          {
+            "label": "Export",
+            "value": "export"
+          }
+        ]
+      },
+      {
+        "name": "po_number",
+        "label": "PO Number",
+        "type": "text",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "Purchase order number"
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "vat_rate",
+        "label": "VAT Rate",
+        "type": "number",
+        "required": true,
+        "default": 15,
+        "section": "invoice_details",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "suffix": "%",
+        "calculation_role": "global_vat_rate"
+      },
+      {
+        "name": "shipping_charges",
+        "label": "Shipping Charges",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "section": "totals",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "calculation_role": "shipping_charges"
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4,
+        "placeholder": "Additional invoice notes or payment instructions"
+      }
+    ],
+    "items": {
+      "label": "Invoice Rows",
+      "section": "items",
+      "allow_reorder": true,
+      "allow_add_remove": true,
+      "realtime_calculation": true,
+      "row_calculation": {
+        "formula": "quantity * unit_price - discount",
+        "discount_field": "discount_value",
+        "discount_type_field": "discount_type",
+        "output_field": "line_total"
+      },
+      "columns": [
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Product/service description",
+          "table_width": "wide"
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "unit_price",
+          "label": "Unit Price",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_type",
+          "label": "Discount Type",
+          "type": "select",
+          "required": false,
+          "default": "#",
+          "options": [
+            {
+              "label": "Amount",
+              "value": "#"
+            },
+            {
+              "label": "Percent",
+              "value": "%"
+            }
+          ],
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_value",
+          "label": "Discount",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "line_total",
+          "label": "Line Total",
+          "type": "money",
+          "readonly": true,
+          "table_width": "narrow"
+        }
+      ]
+    },
+    "phase2_header": {
+      "eyebrow": "ZATCA Phase 2",
+      "title": "Choose a Phase 2 lane",
+      "description": "Open this invoice from the dedicated B2B or B2C Phase 2 area so the correct builder profile is applied.",
+      "tone": "neutral"
+    },
+    "operator_hints": [
+      "B2B uses the standard tax invoice flow.",
+      "B2C uses the simplified tax invoice flow."
+    ],
+    "ui_contract": {
+      "frontend_builder": "phase2_selector",
+      "experience_key": "phase2_selector"
+    }
+  },
+  "phase2_b2b": {
+    "title": "B2B Standard Tax Invoice",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "default_vat_rate": 15,
+    "layout": "enterprise_invoice",
+    "version": "2.4.0",
+    "workspace_area": "phase2",
+    "experience_key": "phase2_b2b",
+    "builder_style": "phase2_b2b",
+    "frontend_builders": {
+      "phase1": "phase1_classic",
+      "phase2_b2b": "phase2_b2b",
+      "phase2_b2c": "phase2_b2c"
+    },
+    "phase2_profiles": {
+      "b2b": {
+        "label": "B2B Standard Tax Invoice",
+        "invoice_profile": "standard",
+        "phase2_lane": "b2b",
+        "builder_style": "phase2_b2b",
+        "buyer_vat_expected": true,
+        "buyer_selector_required": true,
+        "notes": [
+          "Use for business-to-business clearance flow.",
+          "Seller and buyer are expected to be business parties."
+        ]
+      },
+      "b2c": {
+        "label": "B2C Simplified Tax Invoice",
+        "invoice_profile": "simplified",
+        "phase2_lane": "b2c",
+        "builder_style": "phase2_b2c",
+        "buyer_vat_expected": false,
+        "buyer_selector_required": false,
+        "notes": [
+          "Use for business-to-consumer reporting flow.",
+          "Buyer VAT is normally not required."
+        ]
+      }
+    },
+    "selectors": {
+      "seller_party_id": {
+        "label": "Seller",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "buyer_party_id": {
+        "label": "Buyer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true,
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        }
+      }
+    },
+    "sections": [
+      {
+        "key": "phase_header",
+        "title": "Workflow",
+        "layout": "banner"
+      },
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column",
+        "description": "Select invoice parties before entering rows."
+      },
+      {
+        "key": "invoice_details",
+        "title": "Invoice Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Invoice Rows",
+        "layout": "table"
+      },
+      {
+        "key": "totals",
+        "title": "Totals",
+        "layout": "summary_panel"
+      },
+      {
+        "key": "notes",
+        "title": "Notes",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "workspace_area",
+        "label": "Workspace Area",
+        "type": "hidden",
+        "required": false,
+        "default": "phase2",
+        "section": "phase_header"
+      },
+      {
+        "name": "invoice_experience",
+        "label": "Invoice Experience",
+        "type": "hidden",
+        "required": false,
+        "default": "phase2_b2b",
+        "section": "phase_header"
+      },
+      {
+        "name": "seller_party_id",
+        "label": "Seller",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select seller"
+      },
+      {
+        "name": "buyer_party_id",
+        "label": "Buyer",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select buyer",
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        },
+        "phase2_hidden": {
+          "b2c": true
+        },
+        "hidden": false,
+        "help_text": "Select the customer business party. Buyer VAT data is expected in the B2B lane."
+      },
+      {
+        "name": "invoice_profile",
+        "label": "Invoice Profile",
+        "type": "hidden",
+        "required": false,
+        "default": "standard",
+        "section": "invoice_details"
+      },
+      {
+        "name": "phase2_lane",
+        "label": "Phase 2 Lane",
+        "type": "hidden",
+        "required": false,
+        "default": "b2b",
+        "section": "invoice_details"
+      },
+      {
+        "name": "invoice_number",
+        "label": "Invoice Number",
+        "type": "text",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "INV-0001"
+      },
+      {
+        "name": "invoice_date",
+        "label": "Invoice Date",
+        "type": "date",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "due_date",
+        "label": "Due Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "hidden": false
+      },
+      {
+        "name": "supply_date",
+        "label": "Supply Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "invoice_type",
+        "label": "Invoice Type",
+        "type": "hidden",
+        "required": false,
+        "default": "standard",
+        "section": "invoice_details",
+        "width": "half",
+        "options": [
+          {
+            "label": "Standard",
+            "value": "standard"
+          },
+          {
+            "label": "Simplified",
+            "value": "simplified"
+          },
+          {
+            "label": "Export",
+            "value": "export"
+          }
+        ]
+      },
+      {
+        "name": "po_number",
+        "label": "PO Number",
+        "type": "text",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "Purchase order number",
+        "hidden": false,
+        "help_text": "Optional business reference such as purchase order number."
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "vat_rate",
+        "label": "VAT Rate",
+        "type": "number",
+        "required": true,
+        "default": 15,
+        "section": "invoice_details",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "suffix": "%",
+        "calculation_role": "global_vat_rate"
+      },
+      {
+        "name": "shipping_charges",
+        "label": "Shipping Charges",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "section": "totals",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "calculation_role": "shipping_charges"
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4,
+        "placeholder": "Additional invoice notes or payment instructions"
+      }
+    ],
+    "items": {
+      "label": "Invoice Rows",
+      "section": "items",
+      "allow_reorder": true,
+      "allow_add_remove": true,
+      "realtime_calculation": true,
+      "row_calculation": {
+        "formula": "quantity * unit_price - discount",
+        "discount_field": "discount_value",
+        "discount_type_field": "discount_type",
+        "output_field": "line_total"
+      },
+      "columns": [
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Product/service description",
+          "table_width": "wide"
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "unit_price",
+          "label": "Unit Price",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_type",
+          "label": "Discount Type",
+          "type": "select",
+          "required": false,
+          "default": "#",
+          "options": [
+            {
+              "label": "Amount",
+              "value": "#"
+            },
+            {
+              "label": "Percent",
+              "value": "%"
+            }
+          ],
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_value",
+          "label": "Discount",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "line_total",
+          "label": "Line Total",
+          "type": "money",
+          "readonly": true,
+          "table_width": "narrow"
+        }
+      ]
+    },
+    "phase2_header": {
+      "eyebrow": "ZATCA Phase 2",
+      "title": "B2B Clearance Workspace",
+      "description": "Standard tax invoice flow for business customers. Seller and buyer are expected to be registered business parties with VAT details in this opinionated workflow.",
+      "tone": "clearance"
+    },
+    "operator_hints": [
+      "Buyer selection is required.",
+      "Buyer VAT number is expected for the B2B lane in this workflow.",
+      "This lane is intended for standard clearance invoices."
+    ],
+    "ui_contract": {
+      "frontend_builder": "phase2_b2b",
+      "experience_key": "phase2_b2b"
+    },
+    "phase2_mode": "b2b"
+  },
+  "phase2_b2c": {
+    "title": "B2C Simplified Tax Invoice",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "default_vat_rate": 15,
+    "layout": "enterprise_invoice",
+    "version": "2.4.0",
+    "workspace_area": "phase2",
+    "experience_key": "phase2_b2c",
+    "builder_style": "phase2_b2c",
+    "frontend_builders": {
+      "phase1": "phase1_classic",
+      "phase2_b2b": "phase2_b2b",
+      "phase2_b2c": "phase2_b2c"
+    },
+    "phase2_profiles": {
+      "b2b": {
+        "label": "B2B Standard Tax Invoice",
+        "invoice_profile": "standard",
+        "phase2_lane": "b2b",
+        "builder_style": "phase2_b2b",
+        "buyer_vat_expected": true,
+        "buyer_selector_required": true,
+        "notes": [
+          "Use for business-to-business clearance flow.",
+          "Seller and buyer are expected to be business parties."
+        ]
+      },
+      "b2c": {
+        "label": "B2C Simplified Tax Invoice",
+        "invoice_profile": "simplified",
+        "phase2_lane": "b2c",
+        "builder_style": "phase2_b2c",
+        "buyer_vat_expected": false,
+        "buyer_selector_required": false,
+        "notes": [
+          "Use for business-to-consumer reporting flow.",
+          "Buyer VAT is normally not required."
+        ]
+      }
+    },
+    "selectors": {
+      "seller_party_id": {
+        "label": "Seller",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "buyer_party_id": {
+        "label": "Buyer",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true,
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        }
+      }
+    },
+    "sections": [
+      {
+        "key": "phase_header",
+        "title": "Workflow",
+        "layout": "banner"
+      },
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column",
+        "description": "Select invoice parties before entering rows."
+      },
+      {
+        "key": "invoice_details",
+        "title": "Invoice Details",
+        "layout": "grid"
+      },
+      {
+        "key": "items",
+        "title": "Invoice Rows",
+        "layout": "table"
+      },
+      {
+        "key": "totals",
+        "title": "Totals",
+        "layout": "summary_panel"
+      },
+      {
+        "key": "notes",
+        "title": "Notes",
+        "layout": "full_width"
+      }
+    ],
+    "fields": [
+      {
+        "name": "workspace_area",
+        "label": "Workspace Area",
+        "type": "hidden",
+        "required": false,
+        "default": "phase2",
+        "section": "phase_header"
+      },
+      {
+        "name": "invoice_experience",
+        "label": "Invoice Experience",
+        "type": "hidden",
+        "required": false,
+        "default": "phase2_b2c",
+        "section": "phase_header"
+      },
+      {
+        "name": "seller_party_id",
+        "label": "Seller",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select seller"
+      },
+      {
+        "name": "buyer_party_id",
+        "label": "Buyer",
+        "type": "select",
+        "required": false,
+        "section": "parties",
+        "width": "half",
+        "placeholder": "Select buyer",
+        "phase2_required": {
+          "b2b": true,
+          "b2c": false
+        },
+        "phase2_hidden": {
+          "b2c": true
+        },
+        "hidden": true,
+        "help_text": "Hidden in simplified consumer flow. Only use a buyer party when you intentionally need buyer details."
+      },
+      {
+        "name": "invoice_profile",
+        "label": "Invoice Profile",
+        "type": "hidden",
+        "required": false,
+        "default": "simplified",
+        "section": "invoice_details"
+      },
+      {
+        "name": "phase2_lane",
+        "label": "Phase 2 Lane",
+        "type": "hidden",
+        "required": false,
+        "default": "b2c",
+        "section": "invoice_details"
+      },
+      {
+        "name": "invoice_number",
+        "label": "Invoice Number",
+        "type": "text",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "INV-0001"
+      },
+      {
+        "name": "invoice_date",
+        "label": "Invoice Date",
+        "type": "date",
+        "required": true,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "due_date",
+        "label": "Due Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "hidden": true
+      },
+      {
+        "name": "supply_date",
+        "label": "Supply Date",
+        "type": "date",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "invoice_type",
+        "label": "Invoice Type",
+        "type": "hidden",
+        "required": false,
+        "default": "simplified",
+        "section": "invoice_details",
+        "width": "half",
+        "options": [
+          {
+            "label": "Standard",
+            "value": "standard"
+          },
+          {
+            "label": "Simplified",
+            "value": "simplified"
+          },
+          {
+            "label": "Export",
+            "value": "export"
+          }
+        ]
+      },
+      {
+        "name": "po_number",
+        "label": "PO Number",
+        "type": "text",
+        "required": false,
+        "section": "invoice_details",
+        "width": "half",
+        "placeholder": "Purchase order number",
+        "hidden": true
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "type": "text",
+        "required": true,
+        "default": "SAR",
+        "section": "invoice_details",
+        "width": "half"
+      },
+      {
+        "name": "vat_rate",
+        "label": "VAT Rate",
+        "type": "number",
+        "required": true,
+        "default": 15,
+        "section": "invoice_details",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "suffix": "%",
+        "calculation_role": "global_vat_rate"
+      },
+      {
+        "name": "shipping_charges",
+        "label": "Shipping Charges",
+        "type": "number",
+        "required": false,
+        "default": 0,
+        "section": "totals",
+        "width": "half",
+        "min": 0,
+        "step": 0.01,
+        "calculation_role": "shipping_charges"
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "notes",
+        "rows": 4,
+        "placeholder": "Additional invoice notes or payment instructions"
+      }
+    ],
+    "items": {
+      "label": "Invoice Rows",
+      "section": "items",
+      "allow_reorder": true,
+      "allow_add_remove": true,
+      "realtime_calculation": true,
+      "row_calculation": {
+        "formula": "quantity * unit_price - discount",
+        "discount_field": "discount_value",
+        "discount_type_field": "discount_type",
+        "output_field": "line_total"
+      },
+      "columns": [
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Product/service description",
+          "table_width": "wide"
+        },
+        {
+          "name": "quantity",
+          "label": "Qty",
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "min": 0.0001,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "unit_price",
+          "label": "Unit Price",
+          "type": "number",
+          "required": true,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_type",
+          "label": "Discount Type",
+          "type": "select",
+          "required": false,
+          "default": "#",
+          "options": [
+            {
+              "label": "Amount",
+              "value": "#"
+            },
+            {
+              "label": "Percent",
+              "value": "%"
+            }
+          ],
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "discount_value",
+          "label": "Discount",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "min": 0,
+          "step": 0.01,
+          "table_width": "narrow",
+          "triggers_recalculation": true
+        },
+        {
+          "name": "line_total",
+          "label": "Line Total",
+          "type": "money",
+          "readonly": true,
+          "table_width": "narrow"
+        }
+      ]
+    },
+    "phase2_header": {
+      "eyebrow": "ZATCA Phase 2",
+      "title": "B2C Reporting Workspace",
+      "description": "Simplified tax invoice flow for consumer customers. Buyer VAT registration is normally not required.",
+      "tone": "reporting"
+    },
+    "operator_hints": [
+      "Buyer party selection is optional for simplified invoices.",
+      "Consumer sale flow should not require buyer VAT number.",
+      "This lane is intended for simplified reporting invoices."
+    ],
+    "ui_contract": {
+      "frontend_builder": "phase2_b2c",
+      "experience_key": "phase2_b2c"
+    },
+    "phase2_mode": "b2c"
+  }
+}

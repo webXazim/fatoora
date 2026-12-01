@@ -1,0 +1,40 @@
+.fatoora-workspace {
+  min-height: 100vh;
+  background: var(--ui-v2-bg, Canvas);
+  color: var(--ui-v2-text, CanvasText);
+}
+.fatoora-header,
+.fatoora-sidebar {
+  padding: 1rem 1.5rem;
+  border-color: color-mix(in srgb, currentColor 14%, transparent);
+}
+.fatoora-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+}
+.fatoora-header nav { flex: 1; display: flex; flex-wrap: wrap; gap: .8rem 1.25rem; }
+.fatoora-workspace a { color: inherit; }
+.fatoora-header a, .fatoora-sidebar a { text-decoration: none; }
+.fatoora-header a.active, .fatoora-sidebar a.active { text-decoration: underline; text-underline-offset: .3em; }
+.fatoora-brand { font-size: 1.2rem; font-weight: 700; }
+.fatoora-layout { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); }
+.fatoora-sidebar { border-right-width: 1px; border-right-style: solid; }
+.fatoora-sidebar nav, .fatoora-sidebar label { display: grid; gap: .75rem; }
+.fatoora-sidebar label { margin-bottom: 1.5rem; }
+.fatoora-header button, .fatoora-sidebar select {
+  padding: .45rem .65rem;
+  border-radius: .4rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  background: Canvas;
+  color: CanvasText;
+}
+.fatoora-content { padding: clamp(1rem, 3vw, 2.25rem); }
+@media (max-width: 760px) {
+  .fatoora-layout { grid-template-columns: minmax(0, 1fr); }
+  .fatoora-sidebar { border-right: 0; }
+  .fatoora-sidebar nav { display: flex; flex-wrap: wrap; }
+}

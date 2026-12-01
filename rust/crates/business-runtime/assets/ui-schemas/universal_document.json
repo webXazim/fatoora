@@ -1,0 +1,144 @@
+{
+  "default": {
+    "title": "Universal Document",
+    "description": "Build a general document from movable content blocks with custom structure and styling.",
+    "document": "universal_document",
+    "version": "1.0.0",
+    "layout": "universal_builder",
+    "default_format": "pdf",
+    "experience": {
+      "recommended_renderer": "custom_page",
+      "custom_page_key": "universal_document",
+      "route_hint": "/documents/new/universal_document"
+    },
+    "fields": [
+      {
+        "name": "title",
+        "label": "Title",
+        "type": "text",
+        "required": true,
+        "section": "document"
+      },
+      {
+        "name": "subtitle",
+        "label": "Subtitle",
+        "type": "text",
+        "required": false,
+        "section": "document"
+      },
+      {
+        "name": "document_number",
+        "label": "Document Number",
+        "type": "text",
+        "required": false,
+        "section": "document"
+      },
+      {
+        "name": "issue_date",
+        "label": "Issue Date",
+        "type": "date",
+        "required": false,
+        "section": "document"
+      },
+      {
+        "name": "author",
+        "label": "Author",
+        "type": "text",
+        "required": false,
+        "section": "document"
+      },
+      {
+        "name": "recipient",
+        "label": "Recipient",
+        "type": "text",
+        "required": false,
+        "section": "document"
+      }
+    ],
+    "objects": [
+      {
+        "type": "object",
+        "name": "page_setup",
+        "label": "Page Setup",
+        "section": "style",
+        "fields": [
+          {
+            "name": "page_size",
+            "label": "Page Size",
+            "type": "select",
+            "default": "A4",
+            "options": [
+              {
+                "label": "A4",
+                "value": "A4"
+              },
+              {
+                "label": "Letter",
+                "value": "Letter"
+              }
+            ]
+          },
+          {
+            "name": "orientation",
+            "label": "Orientation",
+            "type": "select",
+            "default": "portrait",
+            "options": [
+              {
+                "label": "Portrait",
+                "value": "portrait"
+              },
+              {
+                "label": "Landscape",
+                "value": "landscape"
+              }
+            ]
+          },
+          {
+            "name": "margins",
+            "label": "Margins",
+            "type": "select",
+            "default": "standard",
+            "options": [
+              {
+                "label": "Compact",
+                "value": "compact"
+              },
+              {
+                "label": "Standard",
+                "value": "standard"
+              },
+              {
+                "label": "Wide",
+                "value": "wide"
+              }
+            ]
+          },
+          {
+            "name": "theme",
+            "label": "Theme",
+            "type": "select",
+            "default": "enterprise_bw",
+            "options": [
+              {
+                "label": "Classic",
+                "value": "enterprise_bw"
+              },
+              {
+                "label": "Compact",
+                "value": "enterprise_compact"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "actions": {
+      "save_draft": true,
+      "preview_pdf": true,
+      "generate": true,
+      "regenerate": true,
+      "issue": true
+    }
+  }
+}

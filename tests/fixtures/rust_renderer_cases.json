@@ -1,0 +1,13 @@
+[
+  {"document_code":"vat_invoice","title":"TAX INVOICE","title_ar":"فاتورة ضريبية","seller_label":"Seller","buyer_label":"Customer","lines_label":"Invoice Items","pdf":true,"docx":true},
+  {"document_code":"credit_note","title":"CREDIT NOTE","title_ar":"إشعار دائن","seller_label":"Seller","buyer_label":"Customer","lines_label":"Credit Items","pdf":true,"docx":true},
+  {"document_code":"debit_note","title":"DEBIT NOTE","title_ar":"إشعار مدين","seller_label":"Seller","buyer_label":"Customer","lines_label":"Debit Items","pdf":true,"docx":true},
+  {"document_code":"quotation","title":"QUOTATION","title_ar":"عرض سعر","seller_label":"Supplier","buyer_label":"Customer","lines_label":"Quoted Items","pdf":true,"docx":true},
+  {"document_code":"purchase_order","title":"PURCHASE ORDER","title_ar":"أمر شراء","seller_label":"Buyer","buyer_label":"Supplier","lines_label":"Purchase Items","pdf":true,"docx":true},
+  {"document_code":"proforma_invoice","title":"PROFORMA INVOICE","title_ar":"فاتورة مبدئية","seller_label":"Seller","buyer_label":"Customer","lines_label":"Proforma Items","pdf":true,"docx":true},
+  {"document_code":"service_agreement","title":"SERVICE AGREEMENT","title_ar":"اتفاقية خدمات","seller_label":"Service Provider","buyer_label":"Client","lines_label":"Services / Scope","pdf":true,"docx":true},
+  {"document_code":"delivery_note","title":"DELIVERY NOTE","title_ar":"إشعار تسليم","seller_label":"Supplier","buyer_label":"Recipient","lines_label":"Delivered Items","pdf":true,"docx":true},
+  {"document_code":"receipt_voucher","title":"RECEIPT VOUCHER","title_ar":"سند قبض","seller_label":"Received By","buyer_label":"Received From","lines_label":"Receipt Allocations","pdf":true,"docx":true},
+  {"document_code":"payment_voucher","title":"PAYMENT VOUCHER","title_ar":"سند صرف","seller_label":"Paid By","buyer_label":"Paid To","lines_label":"Payment Allocations","pdf":true,"docx":true},
+  {"document_code":"universal_document","title":"DOCUMENT","title_ar":"مستند","seller_label":"Issuer","buyer_label":"Recipient","lines_label":"Details","pdf":true,"docx":true}
+]

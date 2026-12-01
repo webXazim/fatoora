@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#121211" media="(prefers-color-scheme:dark)"><title>CS Fatoora · Offline</title>
+<style>
+:root{--bg:#f7f7f7;--text:#121211;--muted:#656565;--action:#121211;--on-action:#ffffff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121211;--text:#ededed;--muted:#c5c4c4;--action:#e5e4e4;--on-action:#121211;color-scheme:dark}}
+button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+body{font:16px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;display:grid;min-height:100vh;place-items:center}main{max-width:28rem;padding:2rem}button{font:inherit;background:var(--action);color:var(--on-action);border:0;border-radius:.5rem;padding:.6rem 1rem;cursor:pointer}</style></head>
+<body><main><h1>You’re offline</h1><p>Reconnect to open CS Fatoora. Your documents and business records need an internet connection.</p><button onclick="location.reload()">Try again</button></main></body></html>

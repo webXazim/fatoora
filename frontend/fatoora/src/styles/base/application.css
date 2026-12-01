@@ -1,0 +1,83 @@
+/* Upgrade 112 — application-level primitives only. No component or module styling belongs here. */
+:root {
+  font-family: var(--cs-font);
+  color: var(--cs-text);
+  background: var(--cs-surface);
+  line-height: 1.5;
+  --dg-black: var(--cs-text);
+  --dg-ink: var(--cs-text);
+  --dg-muted: var(--cs-text-muted);
+  --dg-line: var(--cs-divider);
+  --dg-line-strong: var(--cs-control-border);
+  --dg-radius: var(--cs-radius-panel);
+  --dg-radius-lg: var(--cs-radius-dialog);
+  --dg-shadow: var(--cs-shadow);
+  --dg-shadow-soft: var(--cs-shadow);
+  --dg-mobile-gutter: 12px;
+  --dg-shell-gutter: clamp(10px, 2vw, 24px);
+  --dg-touch: 44px;
+  --dg-card-radius: var(--cs-radius-dialog);
+  --dg-control-radius: var(--cs-radius-control);
+  --dg-compact-shadow: var(--cs-shadow);
+  --dg-panel-line: var(--cs-divider);
+  --dg-pass32-surface: var(--cs-surface);
+  --dg-pass32-line: var(--cs-divider);
+  --dg-pass32-line-strong: var(--cs-control-border);
+  --dg-pass32-radius-lg: var(--cs-radius-dialog);
+  --dg-pass32-shadow-soft: var(--cs-shadow);
+  --dg-pass33-mobile-radius: var(--cs-radius-panel);
+}
+
+* { box-sizing: border-box; }
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 100%;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  font-family: var(--cs-font);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p { margin: 0; }
+
+a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 640px) {
+  :root { --dg-mobile-gutter: 10px; }
+}
+
+@media (max-width: 360px) {
+  :root { --dg-mobile-gutter: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

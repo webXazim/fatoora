@@ -1,0 +1,486 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-cs_fatoora}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - docgen_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-cs_fatoora}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+
+  nats:
+    image: nats:2.14.4-alpine
+    command: ["-js", "-sd", "/data/jetstream", "-m", "8222"]
+    volumes:
+      - docgen_nats_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1:8222/healthz
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  web: &django-web
+    image: cs-fatoora-backend:latest
+    build:
+      context: .
+      network: host
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-3} --timeout ${GUNICORN_TIMEOUT:-90}"
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+      DOCGEN_RUNNING_IN_CONTAINER: "1"
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-me}
+      AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:-}
+      JWT_ALGORITHM: RS256
+      JWT_SIGNING_KEY_B64: ${JWT_SIGNING_KEY_B64:-}
+      JWT_VERIFYING_KEY_B64: ${JWT_VERIFYING_KEY_B64:-}
+      JWT_ISSUER: ${JWT_ISSUER:-docgen}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-docgen-web}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
+      CORS_ALLOW_CREDENTIALS: ${CORS_ALLOW_CREDENTIALS:-true}
+      DOCGEN_PUBLIC_BASE_URL: ${DOCGEN_PUBLIC_BASE_URL:-http://localhost:8081}
+      DOCGEN_FRONTEND_BASE_URL: ${DOCGEN_FRONTEND_BASE_URL:-http://localhost:8081}
+      DB_ENGINE: ${DB_ENGINE:-django.db.backends.postgresql}
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@localhost}
+      ZATCA_ENABLED: ${ZATCA_ENABLED:-true}
+      ZATCA_PHASE1_ENABLED: ${ZATCA_PHASE1_ENABLED:-true}
+      ZATCA_PHASE2_ENABLED: ${ZATCA_PHASE2_ENABLED:-true}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_REQUIRE_SDK_VALIDATION: ${ZATCA_PHASE2_REQUIRE_SDK_VALIDATION:-true}
+      ZATCA_PHASE2_SANDBOX_BASE_URL: ${ZATCA_PHASE2_SANDBOX_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_SIMULATION_BASE_URL: ${ZATCA_PHASE2_SIMULATION_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_PRODUCTION_BASE_URL: ${ZATCA_PHASE2_PRODUCTION_BASE_URL:-}
+    expose:
+      - "8000"
+    volumes:
+      - docgen_staticfiles:/app/staticfiles
+      - docgen_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/_control/healthz/', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  account-email-worker:
+    <<: *django-web
+    command: ["python", "manage.py", "deliver_account_codes", "--loop"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "apps.accounts.worker_health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  rust-api:
+    image: cs-fatoora-rust-runtime:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_API_BIND_ADDR: 0.0.0.0:8081
+      RUST_API_PORT: "8081"
+      RUST_DB_SSL_MODE: disable
+      RUST_AUTH_REQUIRE_ACTIVE_SESSION: ${RUST_AUTH_REQUIRE_ACTIVE_SESSION:-true}
+      RUST_DOCUMENT_MAX_PAGE_SIZE: ${RUST_DOCUMENT_MAX_PAGE_SIZE:-100}
+      RUNTIME_MEDIA_ROOT: /app/media
+      RUST_ATTACHMENT_REQUEST_MAX_BYTES: ${RUST_ATTACHMENT_REQUEST_MAX_BYTES:-33554432}
+      DOCGEN_PUBLIC_BASE_URL: ${DOCGEN_PUBLIC_BASE_URL:-http://localhost:8081}
+      RUST_DELIVERY_SIGNING_KEY: ${RUST_DELIVERY_SIGNING_KEY:-}
+      RUST_DELIVERY_LINK_MAX_AGE_SECONDS: ${RUST_DELIVERY_LINK_MAX_AGE_SECONDS:-86400}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_ZATCA_JOB_SECRET_KEY: ${RUST_ZATCA_JOB_SECRET_KEY:-}
+      ZATCA_ENABLED: ${ZATCA_ENABLED:-true}
+      ZATCA_PHASE1_ENABLED: ${ZATCA_PHASE1_ENABLED:-true}
+      ZATCA_PHASE2_ENABLED: ${ZATCA_PHASE2_ENABLED:-true}
+      ZATCA_PHASE2_RUNTIME_MODE: ${ZATCA_PHASE2_RUNTIME_MODE:-development}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_REQUIRE_SDK_VALIDATION: ${ZATCA_PHASE2_REQUIRE_SDK_VALIDATION:-true}
+      ZATCA_PHASE2_REQUIRE_PER_INVOICE_PRODUCTION_CONFIRMATION: ${ZATCA_PHASE2_REQUIRE_PER_INVOICE_PRODUCTION_CONFIRMATION:-false}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-RS256}
+      JWT_VERIFYING_KEY_B64: ${JWT_VERIFYING_KEY_B64:-}
+      JWT_ISSUER: ${JWT_ISSUER:-docgen}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-docgen-web}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-pretty}
+    expose:
+      - "8081"
+    volumes:
+      - docgen_media:/app/media
+    group_add:
+      - "1000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-api", "probe-live"]
+      interval: 20s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  rust-dispatcher:
+    image: cs-fatoora-rust-runtime:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    command: ["/usr/local/bin/docgen-runtime-dispatcher"]
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      NATS_URL: nats://nats:4222
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-pretty}
+      RUST_JOB_CONCURRENCY: ${RUST_JOB_CONCURRENCY:-4}
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rust-worker:
+    image: cs-fatoora-rust-runtime:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      NATS_URL: nats://nats:4222
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-pretty}
+      RUST_JOB_CONCURRENCY: ${RUST_JOB_CONCURRENCY:-4}
+      RUST_WORKER_QUEUE: general
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rust-worker-delivery:
+    image: cs-fatoora-rust-runtime:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_WORKER_QUEUE: delivery
+      RUST_JOB_BATCH_SIZE: ${RUST_DELIVERY_JOB_BATCH_SIZE:-8}
+      RUST_JOB_LEASE_SECONDS: ${RUST_DELIVERY_JOB_LEASE_SECONDS:-90}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_DELIVERY_JOB_ACK_WAIT_SECONDS:-120}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_DELIVERY_JOB_MAX_ACK_PENDING:-16}
+      RUST_JOB_CONCURRENCY: ${RUST_DELIVERY_CONCURRENCY:-4}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+      EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-20}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-pretty}
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rust-worker-renderer:
+    image: cs-fatoora-rust-runtime:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    group_add:
+      - "1000"
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_WORKER_QUEUE: renderer
+      DOCGEN_PUBLIC_BASE_URL: ${DOCGEN_PUBLIC_BASE_URL:-http://localhost:8081}
+      RUST_JOB_BATCH_SIZE: ${RUST_RENDERER_JOB_BATCH_SIZE:-4}
+      RUST_JOB_LEASE_SECONDS: ${RUST_RENDERER_JOB_LEASE_SECONDS:-120}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_RENDERER_JOB_ACK_WAIT_SECONDS:-180}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_RENDERER_JOB_MAX_ACK_PENDING:-4}
+      RUST_JOB_CONCURRENCY: ${RUST_RENDERER_CONCURRENCY:-2}
+      RUNTIME_MEDIA_ROOT: /app/media
+      RUST_RENDERER_MAX_BYTES: ${RUST_RENDERER_MAX_BYTES:-52428800}
+      RUST_RENDERER_FONT_REGULAR: ${RUST_RENDERER_FONT_REGULAR:-/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf:/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}
+      RUST_RENDERER_FONT_ARABIC: ${RUST_RENDERER_FONT_ARABIC:-/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf:/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-pretty}
+    volumes:
+      - docgen_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+
+  rust-worker-zatca-orchestrator:
+    image: cs-fatoora-rust-zatca:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      target: zatca-runtime
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    # The authoritative compliance worker must read mode-0600 signing material
+    # and write signed XML; it shares Django appuser's non-root filesystem UID.
+    user: "1000:1000"
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_ZATCA_ORCHESTRATOR_WORKER_DB_MAX_CONNECTIONS:-2}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_JOB_BATCH_SIZE: ${RUST_ZATCA_ORCHESTRATOR_JOB_BATCH_SIZE:-1}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-500}
+      RUST_JOB_LEASE_SECONDS: ${RUST_ZATCA_ORCHESTRATOR_JOB_LEASE_SECONDS:-420}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_ZATCA_ORCHESTRATOR_JOB_ACK_WAIT_SECONDS:-480}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_ZATCA_ORCHESTRATOR_JOB_MAX_ACK_PENDING:-1}
+      RUST_JOB_CONCURRENCY: ${RUST_ZATCA_ORCHESTRATOR_CONCURRENCY:-1}
+      RUST_WORKER_QUEUE: zatca-orchestrator
+      RUST_ZATCA_ORCHESTRATION_CHAIN_LEASE_SECONDS: ${RUST_ZATCA_ORCHESTRATION_CHAIN_LEASE_SECONDS:-900}
+      RUST_ZATCA_COMPLIANCE_MAX_BYTES: ${RUST_ZATCA_COMPLIANCE_MAX_BYTES:-10485760}
+      RUST_ZATCA_SDK_VALIDATE_UNSIGNED: ${RUST_ZATCA_SDK_VALIDATE_UNSIGNED:-false}
+      RUST_ZATCA_TRUST_ROOT: /app/zatca-trust
+      RUST_ZATCA_SANDBOX_TRUST_SHA256: ${RUST_ZATCA_SANDBOX_TRUST_SHA256:-}
+      RUST_ZATCA_SIMULATION_TRUST_SHA256: ${RUST_ZATCA_SIMULATION_TRUST_SHA256:-}
+      RUST_ZATCA_PRODUCTION_TRUST_SHA256: ${RUST_ZATCA_PRODUCTION_TRUST_SHA256:-}
+      RUST_ZATCA_SANDBOX_CRL_URLS: ${RUST_ZATCA_SANDBOX_CRL_URLS:-}
+      RUST_ZATCA_SIMULATION_CRL_URLS: ${RUST_ZATCA_SIMULATION_CRL_URLS:-}
+      RUST_ZATCA_PRODUCTION_CRL_URLS: ${RUST_ZATCA_PRODUCTION_CRL_URLS:-}
+      RUST_ZATCA_SIGNER_BACKEND: ${RUST_ZATCA_SIGNER_BACKEND:-pkcs11}
+      RUST_ZATCA_PKCS11_BRIDGE_ROOT: /app/zatca-pkcs11
+      RUST_ZATCA_PKCS11_MODULE_SHA256_FILE: ${RUST_ZATCA_PKCS11_MODULE_SHA256_FILE:-/app/zatca-pkcs11/module.sha256}
+      RUST_ZATCA_PKCS11_LIBRARY: ${RUST_ZATCA_PKCS11_LIBRARY:-/usr/lib/softhsm/libsofthsm2.so}
+      RUST_ZATCA_PKCS11_TOKEN_LABEL: ${RUST_ZATCA_PKCS11_TOKEN_LABEL:-cs-docs-keys}
+      RUST_ZATCA_PKCS11_PIN_FILE: /run/secrets/zatca_pkcs11_pin
+      SOFTHSM2_CONF: /app/zatca-pkcs11/softhsm2.conf
+      RUST_ZATCA_PRIVATE_WORK_ROOT: /run/zatca-private
+      ZATCA_PHASE2_ARTIFACT_ROOT: /app/media/zatca/xml
+      ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY: ${ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY:-}
+      RUST_ZATCA_JOB_SECRET_KEY: ${RUST_ZATCA_JOB_SECRET_KEY:-}
+      RUST_ZATCA_CHECKPOINT_SECRET_KEY: ${RUST_ZATCA_CHECKPOINT_SECRET_KEY:-}
+      ZATCA_PHASE2_SDK_ROOT: /app/vendor/zatca_sdk/zatca-einvoicing-sdk-Java-238-R3.4.8
+      ZATCA_PHASE2_SDK_JAVA_BIN: /opt/java/openjdk/bin/java
+      ZATCA_PHASE2_SDK_TIMEOUT_SECONDS: ${ZATCA_PHASE2_SDK_TIMEOUT_SECONDS:-120}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_SANDBOX_BASE_URL: ${ZATCA_PHASE2_SANDBOX_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_SIMULATION_BASE_URL: ${ZATCA_PHASE2_SIMULATION_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_PRODUCTION_BASE_URL: ${ZATCA_PHASE2_PRODUCTION_BASE_URL:-}
+      ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS:-10}
+      ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS:-40}
+      ZATCA_PHASE2_VERIFY_SSL: ${ZATCA_PHASE2_VERIFY_SSL:-true}
+      ZATCA_PHASE2_ACCEPT_VERSION: ${ZATCA_PHASE2_ACCEPT_VERSION:-V2}
+      ZATCA_PHASE2_USER_AGENT: ${ZATCA_PHASE2_USER_AGENT:-docgen-zatca-rust/1.0}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_ZATCA_ORCHESTRATOR_WORKER_LOG:-info,sqlx=warn,async_nats=warn}
+    secrets:
+      - zatca_pkcs11_pin
+    volumes:
+      - zatca_pkcs11_tokens:/var/lib/zatca-token
+      - docgen_media:/app/media
+      - ${ZATCA_TRUST_HOST_PATH:-./deployment/zatca-trust}:/app/zatca-trust:ro
+    depends_on:
+      db: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /run/zatca-private:size=128m,mode=0700,uid=1000,gid=1000,noexec,nosuid,nodev
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 640m
+    mem_reservation: 192m
+    cpus: 0.75
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+  rust-worker-zatca:
+    image: cs-fatoora-rust-runtime:latest
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+      args:
+        DOCGEN_RUST_BUILD_SHA: ${DOCGEN_RUST_BUILD_SHA:-dev}
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    # Django appuser owns Phase 2 local secrets as mode 0600. Only this isolated
+    # Rust worker shares that non-root filesystem identity; other Rust services stay UID 10002.
+    user: "1000:1000"
+    environment:
+      DB_NAME: ${DB_NAME:-cs_fatoora}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_WORKER_QUEUE: zatca
+      RUST_JOB_BATCH_SIZE: ${RUST_ZATCA_JOB_BATCH_SIZE:-4}
+      RUST_JOB_LEASE_SECONDS: ${RUST_ZATCA_JOB_LEASE_SECONDS:-120}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_ZATCA_JOB_ACK_WAIT_SECONDS:-180}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_ZATCA_JOB_MAX_ACK_PENDING:-4}
+      RUST_JOB_CONCURRENCY: ${RUST_ZATCA_CONCURRENCY:-2}
+      RUST_DB_MAX_CONNECTIONS: ${RUST_ZATCA_WORKER_DB_MAX_CONNECTIONS:-2}
+      ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY: ${ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY:-}
+      ZATCA_PHASE2_ARTIFACT_ROOT: /app/media/zatca/xml
+      ZATCA_PHASE2_SANDBOX_BASE_URL: ${ZATCA_PHASE2_SANDBOX_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_SIMULATION_BASE_URL: ${ZATCA_PHASE2_SIMULATION_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_PRODUCTION_BASE_URL: ${ZATCA_PHASE2_PRODUCTION_BASE_URL:-}
+      ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS:-10}
+      ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS:-40}
+      ZATCA_PHASE2_VERIFY_SSL: ${ZATCA_PHASE2_VERIFY_SSL:-true}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_USER_AGENT: ${ZATCA_PHASE2_USER_AGENT:-docgen-zatca-rust/1.0}
+      ZATCA_PHASE2_ACCEPT_VERSION: ${ZATCA_PHASE2_ACCEPT_VERSION:-V2}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-pretty}
+    volumes:
+      - docgen_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend/fatoora
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1/}
+        VITE_AUTH_BASE_URL: ${VITE_AUTH_BASE_URL:-/api/v1/}
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${DOCGEN_PORT:-8081}:80"
+    volumes:
+      - ./nginx/fatoora.conf:/etc/nginx/conf.d/default.conf:ro
+      - docgen_staticfiles:/app/staticfiles:ro
+      - docgen_media:/app/media
+    depends_on:
+      - web
+      - rust-api
+      - frontend
+
+
+volumes:
+  zatca_pkcs11_tokens:
+  docgen_postgres_data:
+  docgen_nats_data:
+  docgen_staticfiles:
+  docgen_media:
+
+secrets:
+  zatca_pkcs11_pin:
+    file: ${ZATCA_PKCS11_PIN_HOST_PATH:-./secrets/zatca-pkcs11-pin}

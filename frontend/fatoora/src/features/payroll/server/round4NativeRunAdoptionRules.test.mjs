@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeRunAdoptionInputError,nativeRunAdoptionReceiptError} from './round4NativeRunAdoptionRules.ts';
+const period='11111111-1111-4111-8111-111111111111';
+const handoff='22222222-2222-4222-8222-222222222222';
+const review='33333333-3333-4333-8333-333333333333';
+const calc='44444444-4444-4444-8444-444444444444';
+const input={reviewId:review,expectedEvaluationHash:'a'.repeat(64),requestId:'r4-run-adopt-abcdef123456'};
+const receipt={schemaVersion:'workforce-native-run-adoption.v1',periodId:period,handoffId:handoff,payrollRunId:period,nativeCalculationId:calc,reviewId:review,sourceSnapshotHash:'b'.repeat(64),status:'Calculated',payrollRunCreated:true,payrollRunApproved:false,paymentAuthorized:false,supplierLiabilityCreated:false,financialPostingAuthorized:false,accountingPosted:false};
+test('valid idempotent adoption input',()=>assert.equal(nativeRunAdoptionInputError(period,handoff,input),null));
+test('rejects invalid review or hash',()=>{assert.ok(nativeRunAdoptionInputError(period,handoff,{...input,reviewId:'not-uuid'}));assert.ok(nativeRunAdoptionInputError(period,handoff,{...input,expectedEvaluationHash:'ab'}));});
+test('accepts only nonposting native calculation receipt',()=>assert.equal(nativeRunAdoptionReceiptError(receipt,period,handoff,review),null));
+test('rejects native adoption claims of financial authority',()=>{for(const key of ['payrollRunApproved','paymentAuthorized','supplierLiabilityCreated','financialPostingAuthorized','accountingPosted'])assert.ok(nativeRunAdoptionReceiptError({...receipt,[key]:true},period,handoff,review));});
+test('rejects wrong run, review, or invented snapshot',()=>{assert.ok(nativeRunAdoptionReceiptError({...receipt,payrollRunId:handoff},period,handoff,review));assert.ok(nativeRunAdoptionReceiptError({...receipt,reviewId:calc},period,handoff,review));assert.ok(nativeRunAdoptionReceiptError({...receipt,sourceSnapshotHash:'broken'},period,handoff,review));});

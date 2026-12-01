@@ -1,0 +1,352 @@
+{
+  "default": {
+    "title": "Service Agreement",
+    "description": "Structured service agreement with scope, responsibilities, milestones, commercial terms, and signatory capture.",
+    "document": "service_agreement",
+    "version": "4.0.0",
+    "layout": "enterprise_document",
+    "default_format": "pdf",
+    "experience": {
+      "recommended_renderer": "custom_page",
+      "custom_page_key": "service_agreement",
+      "route_hint": "/documents/new/service_agreement"
+    },
+    "selectors": {
+      "provider_party_id": {
+        "label": "Provider",
+        "endpoint": "/api/v1/parties/?kind=seller",
+        "required": true
+      },
+      "client_party_id": {
+        "label": "Client",
+        "endpoint": "/api/v1/parties/?kind=buyer",
+        "required": true
+      }
+    },
+    "sections": [
+      {
+        "key": "parties",
+        "title": "Parties",
+        "layout": "two_column"
+      },
+      {
+        "key": "agreement_info",
+        "title": "Agreement Details",
+        "layout": "grid"
+      },
+      {
+        "key": "commercial_terms",
+        "title": "Commercial Terms",
+        "layout": "grid"
+      },
+      {
+        "key": "scope",
+        "title": "Scope & Responsibilities",
+        "layout": "full_width"
+      },
+      {
+        "key": "milestones",
+        "title": "Milestones",
+        "layout": "table"
+      },
+      {
+        "key": "legal_terms",
+        "title": "Legal Terms",
+        "layout": "full_width"
+      },
+      {
+        "key": "signatories",
+        "title": "Signatories",
+        "layout": "grid"
+      }
+    ],
+    "fields": [
+      {
+        "name": "provider_party_id",
+        "label": "Provider",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half"
+      },
+      {
+        "name": "client_party_id",
+        "label": "Client",
+        "type": "select",
+        "required": true,
+        "section": "parties",
+        "width": "half"
+      },
+      {
+        "name": "agreement_number",
+        "label": "Agreement Number",
+        "type": "text",
+        "required": true,
+        "section": "agreement_info",
+        "width": "half",
+        "placeholder": "SA-2026-0001"
+      },
+      {
+        "name": "agreement_date",
+        "label": "Agreement Date",
+        "type": "date",
+        "required": true,
+        "section": "agreement_info",
+        "width": "half"
+      },
+      {
+        "name": "effective_date",
+        "label": "Effective Date",
+        "type": "date",
+        "required": false,
+        "section": "agreement_info",
+        "width": "half"
+      },
+      {
+        "name": "expiry_date",
+        "label": "Expiry Date",
+        "type": "date",
+        "required": false,
+        "section": "agreement_info",
+        "width": "half"
+      },
+      {
+        "name": "subject",
+        "label": "Subject",
+        "type": "text",
+        "required": false,
+        "section": "agreement_info",
+        "width": "full"
+      },
+      {
+        "name": "confidentiality",
+        "label": "Confidentiality",
+        "type": "textarea",
+        "required": false,
+        "section": "legal_terms",
+        "rows": 4
+      },
+      {
+        "name": "termination",
+        "label": "Termination",
+        "type": "textarea",
+        "required": false,
+        "section": "legal_terms",
+        "rows": 4
+      },
+      {
+        "name": "governing_law",
+        "label": "Governing Law",
+        "type": "text",
+        "required": false,
+        "section": "legal_terms",
+        "width": "half"
+      },
+      {
+        "name": "notes",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "section": "legal_terms",
+        "rows": 4
+      }
+    ],
+    "objects": [
+      {
+        "type": "object",
+        "name": "commercial_terms",
+        "label": "Commercial Terms",
+        "section": "commercial_terms",
+        "fields": [
+          {
+            "name": "fee_amount",
+            "label": "Fee Amount",
+            "type": "number",
+            "required": false,
+            "default": 0,
+            "min": 0,
+            "step": 0.01
+          },
+          {
+            "name": "currency",
+            "label": "Currency",
+            "type": "text",
+            "required": true,
+            "default": "SAR"
+          },
+          {
+            "name": "billing_cycle",
+            "label": "Billing Cycle",
+            "type": "select",
+            "required": true,
+            "default": "one_time",
+            "options": [
+              {
+                "label": "One Time",
+                "value": "one_time"
+              },
+              {
+                "label": "Weekly",
+                "value": "weekly"
+              },
+              {
+                "label": "Monthly",
+                "value": "monthly"
+              },
+              {
+                "label": "Milestone",
+                "value": "milestone"
+              },
+              {
+                "label": "Custom",
+                "value": "custom"
+              }
+            ]
+          },
+          {
+            "name": "payment_terms",
+            "label": "Payment Terms",
+            "type": "textarea",
+            "required": false,
+            "rows": 3
+          }
+        ]
+      },
+      {
+        "type": "object",
+        "name": "signatory_provider",
+        "label": "Provider Signatory",
+        "section": "signatories",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "object",
+        "name": "signatory_client",
+        "label": "Client Signatory",
+        "section": "signatories",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "arrays": [
+      {
+        "type": "array",
+        "name": "services_scope",
+        "label": "Scope of Services",
+        "section": "scope",
+        "allow_add_remove": true,
+        "allow_reorder": true,
+        "item": {
+          "fields": [
+            {
+              "name": "value",
+              "label": "Scope Item",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "array",
+        "name": "responsibilities_provider",
+        "label": "Provider Responsibilities",
+        "section": "scope",
+        "allow_add_remove": true,
+        "allow_reorder": true,
+        "item": {
+          "fields": [
+            {
+              "name": "value",
+              "label": "Responsibility",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "array",
+        "name": "responsibilities_client",
+        "label": "Client Responsibilities",
+        "section": "scope",
+        "allow_add_remove": true,
+        "allow_reorder": true,
+        "item": {
+          "fields": [
+            {
+              "name": "value",
+              "label": "Responsibility",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "array",
+        "name": "milestones",
+        "label": "Milestones",
+        "section": "milestones",
+        "allow_add_remove": true,
+        "allow_reorder": true,
+        "item": {
+          "fields": [
+            {
+              "name": "title",
+              "label": "Title",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "due_date",
+              "label": "Due Date",
+              "type": "date",
+              "required": false
+            },
+            {
+              "name": "deliverable",
+              "label": "Deliverable",
+              "type": "textarea",
+              "required": false
+            }
+          ]
+        }
+      }
+    ],
+    "actions": {
+      "save_draft": true,
+      "preview_pdf": true,
+      "generate": true,
+      "regenerate": true,
+      "submit_for_approval": true,
+      "issue": true,
+      "void": true
+    }
+  }
+}

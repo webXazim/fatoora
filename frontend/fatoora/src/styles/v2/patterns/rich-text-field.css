@@ -1,0 +1,325 @@
+/*
+ * Prototype document rich-text fields.
+ * Intentionally unlayered: the shared RichTextEditor owns its base behavior; this file owns only the UI v2
+ * document-builder presentation and compact density.
+ */
+
+.ui-v2-builder-support-grid--rich-text {
+  align-items: start;
+  gap: 18px;
+}
+
+.ui-v2-builder-rich-text {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+}
+
+.ui-v2-builder-rich-text__heading {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  padding-inline: 1px;
+}
+
+.ui-v2-builder-rich-text__heading h3 {
+  margin: 0;
+  color: var(--ui-v2-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ui-v2-document-rich-editor.rich-text-editor {
+  min-width: 0;
+  display: grid;
+  gap: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--ui-v2-border) !important;
+  border-radius: 10px !important;
+  background: var(--ui-v2-surface) !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ui-v2-document-rich-editor.rich-text-editor:focus-within {
+  border-color: var(--ui-v2-border-focus) !important;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.045) !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__header {
+  display: none !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__toolbar {
+  width: 100%;
+  min-height: 38px !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 !important;
+  padding: 5px 7px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-v2-border) !important;
+  border-radius: 0 !important;
+  background: var(--cs-surface) !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__toolbar button {
+  flex: 0 0 27px;
+  width: 27px !important;
+  height: 27px !important;
+  min-width: 27px !important;
+  min-height: 27px !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--cs-radius-control) !important;
+  background: transparent !important;
+  color: var(--ui-v2-text-secondary) !important;
+  box-shadow: none !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__toolbar button:hover:not(:disabled) {
+  border-color: transparent !important;
+  background: var(--ui-v2-surface-hover) !important;
+  color: var(--ui-v2-text) !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__toolbar button.is-active,
+.ui-v2-document-rich-editor .rich-text-editor__toolbar button[aria-pressed="true"] {
+  border-color: var(--ui-v2-border) !important;
+  background: var(--ui-v2-surface-active) !important;
+  color: var(--ui-v2-text) !important;
+  box-shadow: inset 0 -1px 0 rgba(17, 17, 17, 0.18) !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__toolbar button:focus-visible {
+  outline: 2px solid var(--ui-v2-text) !important;
+  outline-offset: 1px !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__surface {
+  min-width: 0;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--ui-v2-surface) !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__editable-control {
+  width: 100% !important;
+  min-height: 156px !important;
+  max-height: none !important;
+  padding: 13px 14px !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-v2-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__editable-control:focus,
+.ui-v2-document-rich-editor .rich-text-editor__editable-control:focus-visible {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__placeholder {
+  top: 13px !important;
+  right: 14px !important;
+  left: 14px !important;
+  color: var(--ui-v2-text-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__limits--compact {
+  min-height: 28px;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  border-top: 1px solid var(--ui-v2-border) !important;
+  background: var(--cs-surface) !important;
+  color: var(--ui-v2-text-muted) !important;
+  font-size: 11px !important;
+  font-weight: 560 !important;
+  line-height: 1.3 !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__limits--compact span {
+  color: inherit !important;
+}
+
+.ui-v2-document-rich-editor .rich-text-editor__limits--compact span[aria-hidden="true"] {
+  color: var(--ui-v2-border-strong, var(--cs-text)) !important;
+}
+
+@container ui-v2-builder (max-width: 820px) {
+  .ui-v2-builder-support-grid--rich-text {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ui-v2-document-rich-editor .rich-text-editor__toolbar {
+    padding-inline: 6px !important;
+  }
+
+  .ui-v2-document-rich-editor .rich-text-editor__editable-control {
+    min-height: 144px !important;
+    padding: 12px !important;
+  }
+}
+
+.ui-v2-builder-support-grid--compact-rich-text {
+  gap: 12px;
+}
+
+.ui-v2-document-rich-editor--compact .rich-text-editor__editable-control {
+  min-height: 118px !important;
+  padding: 11px 12px !important;
+}
+
+.ui-v2-document-rich-editor--compact .rich-text-editor__toolbar {
+  min-height: 34px !important;
+  padding: 3px 5px !important;
+}
+
+.ui-v2-document-rich-editor--compact .rich-text-editor__toolbar button {
+  flex-basis: 26px;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+}
+
+/* S3 reusable content templates remain secondary to the editor itself. */
+.ui-v2-builder-rich-text__heading--with-action {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.ui-v2-builder-template-menu {
+  position: relative;
+  justify-self: end;
+}
+
+.ui-v2-builder-template-menu > summary {
+  min-height: 27px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid var(--ui-v2-border);
+  border-radius: 7px;
+  background: var(--ui-v2-surface);
+  color: var(--ui-v2-text-secondary);
+  font-size: 11px;
+  font-weight: 620;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ui-v2-builder-template-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ui-v2-builder-template-menu > summary:hover,
+.ui-v2-builder-template-menu[open] > summary {
+  background: var(--ui-v2-surface-subtle);
+}
+
+.ui-v2-builder-template-menu > summary:focus-visible {
+  outline: 2px solid var(--ui-v2-text);
+  outline-offset: 2px;
+}
+
+.ui-v2-builder-template-menu__panel {
+  position: absolute;
+  z-index: 28;
+  inset-inline-end: 0;
+  top: calc(100% + 5px);
+  width: min(310px, calc(100vw - 28px));
+  max-height: min(360px, calc(100vh - 140px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--ui-v2-border);
+  border-radius: 8px;
+  background: var(--ui-v2-surface);
+  box-shadow: var(--ui-v2-shadow-md, var(--ui-v2-shadow-sm));
+}
+
+.ui-v2-builder-template-menu__panel button {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--cs-radius-control);
+  background: transparent;
+  color: var(--ui-v2-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ui-v2-builder-template-menu__panel button:hover,
+.ui-v2-builder-template-menu__panel button:focus-visible {
+  background: var(--ui-v2-surface-subtle);
+  outline: none;
+}
+
+.ui-v2-builder-template-menu__panel button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ui-v2-text);
+}
+
+.ui-v2-builder-template-menu__panel strong {
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ui-v2-builder-template-menu__panel small {
+  color: var(--ui-v2-text-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .ui-v2-builder-rich-text__heading--with-action {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .ui-v2-builder-template-menu {
+    justify-self: start;
+  }
+
+  .ui-v2-builder-template-menu__panel {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+}

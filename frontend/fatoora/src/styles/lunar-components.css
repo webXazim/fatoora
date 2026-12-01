@@ -1,0 +1,35 @@
+/* CS Fatoora: repository-owned components, Lunar Graphite v1. */
+html:root { background: var(--cs-bg); color: var(--cs-text); }
+html body { font-family: var(--cs-font); }
+html body :is(.ui-v2-button) {
+  min-height: 40px; border-radius: var(--cs-radius-control);
+  font-family: var(--cs-font); font-size: 14px; font-weight: 600;
+  letter-spacing: 0; text-transform: none; line-height: 1.35;
+  transition: background-color var(--cs-motion), border-color var(--cs-motion), color var(--cs-motion);
+}
+html body :is(.ui-v2-button--primary) { background: var(--cs-action); border-color: var(--cs-action); color: var(--cs-on-action); box-shadow: none; }
+html body :is(.ui-v2-button--primary):hover:not(:disabled) { background: var(--cs-action-hover); border-color: var(--cs-action-hover); color: var(--cs-on-action); }
+html body :is(.ui-v2-input, .ui-v2-select, .ui-v2-textarea) { background: var(--cs-surface); color: var(--cs-text); border-color: var(--cs-control-border); border-radius: var(--cs-radius-control); }
+html body :is(.ui-v2-input, .ui-v2-select, .ui-v2-textarea):focus { border-color: var(--cs-focus); box-shadow: var(--cs-focus-shadow); }
+html body :is(.ui-v2-button):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 3px; }
+html body :is(.ui-v2-card, .ui-v2-panel) { border-radius: var(--cs-radius-panel); }
+html body :is(.modal, .modal-panel, .ui-dialog, .sc-modal, .ui-v2-dialog) { border-radius: var(--cs-radius-dialog); }
+html body :is(.page-heading, .ui-page-header, .ui-v2-page-header) h1 { font-weight: 600; letter-spacing: -.025em; }
+.service-brand-switcher__trigger, .service-brand-switcher__panel { font-family: var(--cs-font); }
+.cs-mfa-dialog { background: var(--cs-surface); color: var(--cs-text); border-color: var(--cs-control-border); box-shadow: var(--cs-shadow); }
+.cs-mfa-dialog input, .cs-authenticator-settings input { border-color: var(--cs-control-border); }
+.cs-mfa-dialog button[type=submit], .cs-authenticator-settings button[type=submit] { background: var(--cs-action); color: var(--cs-on-action); }
+html body :is(.ui-v2-button--sm, .button--compact, .ms-button--sm, .sc-button--sm, .ui-button--sm) { min-height: 32px; font-size: 12px; }
+@media (pointer: coarse) {
+  html body :is(.ui-v2-button, .icon-button, .ms-icon-button, .ui-icon-button, .ui-v2-icon-button) { min-height: 44px; }
+  html body :is(.icon-button, .ms-icon-button, .ui-icon-button, .ui-v2-icon-button) { min-width: 44px; }
+  html body :is(.ui-v2-input, .ui-v2-select, .ui-v2-textarea) { min-height: 44px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (forced-colors: active) {
+  html body :is(.ui-v2-button):focus-visible { outline-color: Highlight; }
+}
+
+:where(.lucide, .navigation-icon) { stroke-width: 1.7; }

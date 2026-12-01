@@ -1,0 +1,62 @@
+[
+  {
+    "name": "basic_vat_invoice",
+    "payload": {
+      "subtotal_amount": "100.00",
+      "discount_amount": "0.00",
+      "tax_amount": "15.00",
+      "total_amount": "115.00"
+    },
+    "expected": {
+      "subtotal": "100.00",
+      "discount": "0.00",
+      "tax": "15.00",
+      "total": "115.00"
+    }
+  },
+  {
+    "name": "alias_keys",
+    "payload": {
+      "subtotal": 250.25,
+      "discount": 10,
+      "vat_amount": 36.04,
+      "grand_total": 276.29
+    },
+    "expected": {
+      "subtotal": "250.25",
+      "discount": "10.00",
+      "tax": "36.04",
+      "total": "276.29"
+    }
+  },
+  {
+    "name": "python_half_even_model_normalization",
+    "payload": {
+      "subtotal_amount": "100.005",
+      "discount_amount": "0.005",
+      "tax_amount": "15.005",
+      "total_amount": "115.005"
+    },
+    "expected": {
+      "subtotal": "100.00",
+      "discount": "0.00",
+      "tax": "15.00",
+      "total": "115.00"
+    }
+  },
+  {
+    "name": "invalid_values_follow_python_default_zero",
+    "payload": {
+      "subtotal_amount": "invalid",
+      "discount_amount": null,
+      "tax_amount": {},
+      "total_amount": ""
+    },
+    "expected": {
+      "subtotal": "0.00",
+      "discount": "0.00",
+      "tax": "0.00",
+      "total": "0.00"
+    }
+  }
+]

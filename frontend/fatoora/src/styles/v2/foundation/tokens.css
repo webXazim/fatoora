@@ -1,0 +1,67 @@
+@layer ui-v2-tokens {
+  .ui-v2-root {
+    color-scheme: var(--cs-color-scheme);
+
+    --ui-v2-bg: var(--cs-bg);
+    --ui-v2-surface: var(--cs-surface);
+    --ui-v2-surface-subtle: var(--cs-surface-subtle);
+    --ui-v2-surface-hover: var(--cs-surface-hover);
+    --ui-v2-surface-active: var(--cs-surface-subtle);
+
+    --ui-v2-text: var(--cs-text);
+    --ui-v2-text-secondary: var(--cs-text-muted);
+    --ui-v2-text-muted: var(--cs-text-muted);
+    --ui-v2-text-inverse: var(--cs-on-action);
+
+    --ui-v2-border: var(--cs-divider);
+    --ui-v2-border-strong: var(--cs-control-border);
+    --ui-v2-border-focus: var(--cs-focus);
+
+    --ui-v2-accent: var(--cs-action);
+    --ui-v2-accent-hover: var(--cs-action-hover);
+
+    --ui-v2-success: var(--cs-success);
+    --ui-v2-success-bg: var(--cs-success-bg);
+    --ui-v2-success-border: var(--cs-success-bg);
+    --ui-v2-warning: var(--cs-warning);
+    --ui-v2-warning-bg: var(--cs-warning-bg);
+    --ui-v2-warning-border: var(--cs-warning-bg);
+    --ui-v2-danger: var(--cs-danger);
+    --ui-v2-danger-bg: var(--cs-danger-bg);
+    --ui-v2-danger-border: var(--cs-danger-bg);
+    --ui-v2-info: var(--cs-info);
+    --ui-v2-info-bg: var(--cs-info-bg);
+    --ui-v2-info-border: var(--cs-info-bg);
+
+    --ui-v2-radius-xs: 4px;
+    --ui-v2-radius-sm: var(--cs-radius-control);
+    --ui-v2-radius-md: var(--cs-radius-control);
+    --ui-v2-radius-lg: var(--cs-radius-panel);
+    --ui-v2-radius-xl: var(--cs-radius-dialog);
+
+    --ui-v2-shadow-float: var(--cs-shadow);
+
+    --ui-v2-control-sm: 32px;
+    --ui-v2-control-md: 38px;
+    --ui-v2-control-lg: 42px;
+
+    --ui-v2-space-1: 4px;
+    --ui-v2-space-2: 8px;
+    --ui-v2-space-3: 12px;
+    --ui-v2-space-4: 16px;
+    --ui-v2-space-5: 20px;
+    --ui-v2-space-6: 24px;
+    --ui-v2-space-8: 32px;
+    --ui-v2-space-10: 40px;
+    --ui-v2-space-12: 48px;
+
+    --ui-v2-page-max: 1480px;
+    --ui-v2-content-max: 1180px;
+    --ui-v2-sidebar: 236px;
+    --ui-v2-sidebar-collapsed: 64px;
+    --ui-v2-topbar: 56px;
+
+    --ui-v2-font: var(--cs-font);
+    --ui-v2-mono: var(--cs-font-mono);
+  }
+}

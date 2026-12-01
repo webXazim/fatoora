@@ -1,0 +1,877 @@
+name: ${COMPOSE_PROJECT_NAME:-cs-fatoora}
+
+x-backend-common: &backend-common
+  image: cs-fatoora-backend:production
+  # Explicit allowlist: Django is a control plane and must never inherit
+  # worker-only ZATCA/delivery secrets from .env.production.
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DEBUG: "false"
+    DOCGEN_RUNNING_IN_CONTAINER: "1"
+    SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+    AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:?Set the dedicated authenticator encryption key}
+    JWT_ALGORITHM: RS256
+    JWT_SIGNING_KEY_B64: ${JWT_SIGNING_KEY_B64:?Set JWT_SIGNING_KEY_B64}
+    JWT_VERIFYING_KEY_B64: ${JWT_VERIFYING_KEY_B64:?Set JWT_VERIFYING_KEY_B64}
+    JWT_ISSUER: ${JWT_ISSUER:-docgen}
+    JWT_AUDIENCE: ${JWT_AUDIENCE:?Set JWT_AUDIENCE}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Set ALLOWED_HOSTS}
+    CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Set CSRF_TRUSTED_ORIGINS}
+    DOCGEN_SSH_ADMIN_ENABLED: ${DOCGEN_SSH_ADMIN_ENABLED:-false}
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS}
+    CORS_ALLOW_CREDENTIALS: ${CORS_ALLOW_CREDENTIALS:-true}
+    DOCGEN_PUBLIC_BASE_URL: ${DOCGEN_PUBLIC_BASE_URL:?Set DOCGEN_PUBLIC_BASE_URL}
+    DOCGEN_FRONTEND_BASE_URL: ${DOCGEN_FRONTEND_BASE_URL:?Set DOCGEN_FRONTEND_BASE_URL}
+    DOCGEN_SECURITY_HEADERS_ENABLED: ${DOCGEN_SECURITY_HEADERS_ENABLED:-true}
+    BILLING_PROVIDER_DEFAULT: ${BILLING_PROVIDER_DEFAULT:-invoice}
+    BILLING_INVOICE_PAYMENT_METHODS: ${BILLING_INVOICE_PAYMENT_METHODS:-bank-transfer}
+    BILLING_BANK_TRANSFER_INSTRUCTIONS: ${BILLING_BANK_TRANSFER_INSTRUCTIONS:-}
+    BILLING_PAYPAL_API_BASE_URL: ${BILLING_PAYPAL_API_BASE_URL:-https://api-m.paypal.com}
+    BILLING_PAYPAL_CLIENT_ID: ${BILLING_PAYPAL_CLIENT_ID:-}
+    BILLING_PAYPAL_CLIENT_SECRET: ${BILLING_PAYPAL_CLIENT_SECRET:-}
+    BILLING_PAYPAL_STATE_SECRET: ${BILLING_PAYPAL_STATE_SECRET:-}
+    BILLING_PAYPAL_EXPECT_LIVE: ${BILLING_PAYPAL_EXPECT_LIVE:-true}
+    BILLING_PAYPAL_TIMEOUT_SECONDS: ${BILLING_PAYPAL_TIMEOUT_SECONDS:-15}
+    BILLING_INVOICE_DUE_DAYS: ${BILLING_INVOICE_DUE_DAYS:-7}
+    BILLING_TEST_PLAN_ACTIVATION: ${BILLING_TEST_PLAN_ACTIVATION:-false}
+    BILLING_MOYASAR_API_BASE_URL: ${BILLING_MOYASAR_API_BASE_URL:-https://api.moyasar.com/v1}
+    BILLING_MOYASAR_PUBLISHABLE_KEY: ${BILLING_MOYASAR_PUBLISHABLE_KEY:-}
+    BILLING_MOYASAR_SECRET_KEY: ${BILLING_MOYASAR_SECRET_KEY:-}
+    BILLING_MOYASAR_WEBHOOK_SECRET: ${BILLING_MOYASAR_WEBHOOK_SECRET:-}
+    BILLING_MOYASAR_EXPECT_LIVE: ${BILLING_MOYASAR_EXPECT_LIVE:-true}
+    DOCGEN_EXPOSE_DEBUG_OTP_CODES: "false"
+    DOCGEN_REQUIRE_EMAIL_VERIFICATION: "true"
+    SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-true}
+    SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-31536000}
+    DB_ENGINE: django.db.backends.postgresql
+    DB_NAME: ${DB_NAME:?Set DB_NAME}
+    DB_USER: ${DB_USER:?Set DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_CONN_MAX_AGE: ${DB_CONN_MAX_AGE:-60}
+    ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+    REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+    ACCOUNT_EMAIL_VERIFICATION: ${ACCOUNT_EMAIL_VERIFICATION:-mandatory}
+    SOCIALACCOUNT_LOGIN_ON_GET: ${SOCIALACCOUNT_LOGIN_ON_GET:-false}
+    ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+    EMAIL_BACKEND: ${EMAIL_BACKEND:-config.mailer_email_backend.MailerEmailBackend}
+    CS_MAILER_API_URL: ${CS_MAILER_API_URL:?Set CS_MAILER_API_URL}
+    CS_MAILER_API_KEY: ${CS_MAILER_API_KEY:?Set CS_MAILER_API_KEY}
+    EMAIL_HOST: ${EMAIL_HOST:-}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
+    EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+    EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-15}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?Set DEFAULT_FROM_EMAIL}
+    DOCGEN_SUPPORT_EMAIL: ${DOCGEN_SUPPORT_EMAIL:-}
+    FEDERATION_ENABLED: ${FEDERATION_ENABLED:-False}
+    FEDERATION_ISSUER: ${FEDERATION_ISSUER:-}
+    FEDERATION_PEER_PROVIDER: ${FEDERATION_PEER_PROVIDER:-}
+    FEDERATION_PEER_AUTHORIZE_URL: ${FEDERATION_PEER_AUTHORIZE_URL:-}
+    FEDERATION_PEER_TOKEN_URL: ${FEDERATION_PEER_TOKEN_URL:-}
+    FEDERATION_PEER_USERINFO_URL: ${FEDERATION_PEER_USERINFO_URL:-}
+    FEDERATION_PEER_CLIENT_ID: ${FEDERATION_PEER_CLIENT_ID:-}
+    FEDERATION_PEER_CLIENT_SECRET: ${FEDERATION_PEER_CLIENT_SECRET:-}
+    FEDERATION_CALLBACK_URL: ${FEDERATION_CALLBACK_URL:-}
+    FEDERATION_FRONTEND_CALLBACK_URL: ${FEDERATION_FRONTEND_CALLBACK_URL:-}
+    OIDC_RSA_PRIVATE_KEY: ${OIDC_RSA_PRIVATE_KEY:-}
+    ZATCA_ENABLED: ${ZATCA_ENABLED:-true}
+    ZATCA_PHASE1_ENABLED: ${ZATCA_PHASE1_ENABLED:-true}
+    ZATCA_PHASE2_ENABLED: ${ZATCA_PHASE2_ENABLED:-true}
+    ZATCA_PHASE2_RUNTIME_MODE: ${ZATCA_PHASE2_RUNTIME_MODE:-development}
+    ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+    ZATCA_PHASE2_REQUIRE_SDK_VALIDATION: ${ZATCA_PHASE2_REQUIRE_SDK_VALIDATION:-true}
+    ZATCA_PHASE2_SANDBOX_BASE_URL: ${ZATCA_PHASE2_SANDBOX_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+    ZATCA_PHASE2_SIMULATION_BASE_URL: ${ZATCA_PHASE2_SIMULATION_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+    ZATCA_PHASE2_PRODUCTION_BASE_URL: ${ZATCA_PHASE2_PRODUCTION_BASE_URL:-}
+  init: true
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:size=128m,mode=1777
+  volumes:
+    - staticfiles:/app/staticfiles
+    - private_media:/app/media
+  networks:
+    - app
+    - data
+  depends_on:
+    db:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  account-email-worker:
+    <<: *backend-common
+    command: ["python", "manage.py", "deliver_account_codes", "--loop"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "apps.accounts.worker_health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    mem_limit: 384m
+    cpus: 0.25
+    pids_limit: 48
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-40}
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-128MB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-1024MB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-4MB}
+      - -c
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-64MB}
+      - -c
+      - idle_in_transaction_session_timeout=60s
+      - -c
+      - log_min_duration_statement=${POSTGRES_LOG_MIN_DURATION_MS:-1000}
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=1s
+      - -c
+      - track_io_timing=on
+      - -c
+      - checkpoint_completion_target=0.9
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    init: true
+    restart: unless-stopped
+    shm_size: 64m
+    mem_limit: 512m
+    mem_reservation: 192m
+    cpus: 0.55
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+
+  nats:
+    image: nats:2.14.4-alpine
+    command:
+      - -js
+      - -sd
+      - /data/jetstream
+      - -m
+      - "8222"
+    volumes:
+      - nats_data:/data
+    networks:
+      - data
+    expose:
+      - "4222"
+      - "8222"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1:8222/healthz
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    init: true
+    restart: unless-stopped
+    mem_limit: 128m
+    mem_reservation: 32m
+    cpus: 0.15
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  web:
+    <<: *backend-common
+    command:
+      - gunicorn
+      - config.wsgi:application
+      - --bind
+      - 0.0.0.0:8000
+      - --workers
+      - "1"
+      - --threads
+      - "4"
+      - --worker-class
+      - gthread
+      - --timeout
+      - "120"
+      - --max-requests
+      - "500"
+      - --max-requests-jitter
+      - "50"
+      - --access-logfile
+      - "-"
+      - --error-logfile
+      - "-"
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request;
+          host=os.environ['ALLOWED_HOSTS'].split(',')[0].strip();
+          request=urllib.request.Request('http://127.0.0.1:8000/_control/healthz/', headers={'Host': host, 'X-Forwarded-Proto': 'https'});
+          assert urllib.request.urlopen(request, timeout=5).status == 200
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+    mem_limit: 448m
+    mem_reservation: 192m
+    cpus: 0.50
+    pids_limit: 96
+
+
+  rust-api:
+    image: cs-fatoora-rust-runtime:production
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_API_BIND_ADDR: 0.0.0.0:8081
+      RUST_API_PORT: "8081"
+      RUST_DB_SSL_MODE: disable
+      RUST_AUTH_REQUIRE_ACTIVE_SESSION: ${RUST_AUTH_REQUIRE_ACTIVE_SESSION:?Set RUST_AUTH_REQUIRE_ACTIVE_SESSION}
+      RUST_DOCUMENT_MAX_PAGE_SIZE: ${RUST_DOCUMENT_MAX_PAGE_SIZE:-100}
+      RUNTIME_MEDIA_ROOT: /app/media
+      RUST_ATTACHMENT_REQUEST_MAX_BYTES: ${RUST_ATTACHMENT_REQUEST_MAX_BYTES:-33554432}
+      DOCGEN_PUBLIC_BASE_URL: ${DOCGEN_PUBLIC_BASE_URL:?Set DOCGEN_PUBLIC_BASE_URL}
+      RUST_DELIVERY_SIGNING_KEY: ${RUST_DELIVERY_SIGNING_KEY:?Set RUST_DELIVERY_SIGNING_KEY}
+      RUST_DELIVERY_LINK_MAX_AGE_SECONDS: ${RUST_DELIVERY_LINK_MAX_AGE_SECONDS:-86400}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_ZATCA_JOB_SECRET_KEY: ${RUST_ZATCA_JOB_SECRET_KEY:-}
+      ZATCA_ENABLED: ${ZATCA_ENABLED:-true}
+      ZATCA_PHASE1_ENABLED: ${ZATCA_PHASE1_ENABLED:-true}
+      ZATCA_PHASE2_ENABLED: ${ZATCA_PHASE2_ENABLED:-true}
+      ZATCA_PHASE2_RUNTIME_MODE: ${ZATCA_PHASE2_RUNTIME_MODE:-development}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_REQUIRE_SDK_VALIDATION: ${ZATCA_PHASE2_REQUIRE_SDK_VALIDATION:-true}
+      ZATCA_PHASE2_REQUIRE_PER_INVOICE_PRODUCTION_CONFIRMATION: ${ZATCA_PHASE2_REQUIRE_PER_INVOICE_PRODUCTION_CONFIRMATION:-false}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-RS256}
+      JWT_VERIFYING_KEY_B64: ${JWT_VERIFYING_KEY_B64:-}
+      JWT_ISSUER: ${JWT_ISSUER:-docgen}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:?Set JWT_AUDIENCE}
+      RUST_DB_MAX_CONNECTIONS: ${RUST_DB_MAX_CONNECTIONS:-4}
+      RUST_DB_MIN_CONNECTIONS: ${RUST_DB_MIN_CONNECTIONS:-1}
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      RUST_REQUEST_TIMEOUT_SECONDS: ${RUST_REQUEST_TIMEOUT_SECONDS:-15}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_LOG:-info,tower_http=info,sqlx=warn}
+    expose:
+      - "8081"
+    volumes:
+      - private_media:/app/media
+    group_add:
+      - "1000"
+    networks:
+      - app
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-api", "probe-live"]
+      interval: 20s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    mem_reservation: 32m
+    cpus: 0.20
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  rust-dispatcher:
+    image: cs-fatoora-rust-runtime:production
+    command: ["/usr/local/bin/docgen-runtime-dispatcher"]
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_DISPATCHER_DB_MAX_CONNECTIONS:-2}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      NATS_JETSTREAM_MAX_MESSAGES: ${NATS_JETSTREAM_MAX_MESSAGES:-1000000}
+      NATS_JETSTREAM_MAX_BYTES: ${NATS_JETSTREAM_MAX_BYTES:-536870912}
+      NATS_JETSTREAM_MAX_AGE_SECONDS: ${NATS_JETSTREAM_MAX_AGE_SECONDS:-604800}
+      NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS: ${NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS:-120}
+      RUST_JOB_BATCH_SIZE: ${RUST_JOB_BATCH_SIZE:-32}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-50}
+      RUST_JOB_LEASE_SECONDS: ${RUST_JOB_LEASE_SECONDS:-90}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_JOB_ACK_WAIT_SECONDS:-120}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_JOB_MAX_ACK_PENDING:-64}
+      RUST_JOB_CONCURRENCY: ${RUST_DISPATCHER_CONCURRENCY:-4}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_DISPATCHER_LOG:-info,sqlx=warn,async_nats=warn}
+    networks:
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-dispatcher", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 96m
+    mem_reservation: 24m
+    cpus: 0.15
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  rust-worker:
+    image: cs-fatoora-rust-runtime:production
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_WORKER_DB_MAX_CONNECTIONS:-4}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      NATS_JETSTREAM_MAX_MESSAGES: ${NATS_JETSTREAM_MAX_MESSAGES:-1000000}
+      NATS_JETSTREAM_MAX_BYTES: ${NATS_JETSTREAM_MAX_BYTES:-536870912}
+      NATS_JETSTREAM_MAX_AGE_SECONDS: ${NATS_JETSTREAM_MAX_AGE_SECONDS:-604800}
+      NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS: ${NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS:-120}
+      RUST_JOB_BATCH_SIZE: ${RUST_JOB_BATCH_SIZE:-32}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-50}
+      RUST_JOB_LEASE_SECONDS: ${RUST_JOB_LEASE_SECONDS:-90}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_JOB_ACK_WAIT_SECONDS:-120}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_JOB_MAX_ACK_PENDING:-64}
+      RUST_JOB_CONCURRENCY: ${RUST_JOB_CONCURRENCY:-4}
+      RUST_WORKER_QUEUE: general
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_WORKER_LOG:-info,sqlx=warn,async_nats=warn}
+    networks:
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    mem_reservation: 32m
+    cpus: 0.25
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  rust-worker-delivery:
+    image: cs-fatoora-rust-runtime:production
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_DELIVERY_WORKER_DB_MAX_CONNECTIONS:-2}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_WORKER_QUEUE: delivery
+      RUST_JOB_BATCH_SIZE: ${RUST_DELIVERY_JOB_BATCH_SIZE:-8}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-50}
+      RUST_JOB_LEASE_SECONDS: ${RUST_DELIVERY_JOB_LEASE_SECONDS:-90}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_DELIVERY_JOB_ACK_WAIT_SECONDS:-120}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_DELIVERY_JOB_MAX_ACK_PENDING:-16}
+      RUST_JOB_CONCURRENCY: ${RUST_DELIVERY_CONCURRENCY:-4}
+      CS_MAILER_API_URL: ${CS_MAILER_API_URL:?Set CS_MAILER_API_URL}
+      CS_MAILER_API_KEY: ${CS_MAILER_API_KEY:?Set CS_MAILER_API_KEY}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+      EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-20}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?Set DEFAULT_FROM_EMAIL}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_DELIVERY_WORKER_LOG:-info,sqlx=warn,async_nats=warn,lettre=warn}
+    networks:
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    mem_reservation: 32m
+    cpus: 0.20
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  rust-worker-renderer:
+    image: cs-fatoora-rust-runtime:production
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    group_add:
+      - "1000"
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_RENDERER_WORKER_DB_MAX_CONNECTIONS:-2}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      NATS_JETSTREAM_MAX_MESSAGES: ${NATS_JETSTREAM_MAX_MESSAGES:-1000000}
+      NATS_JETSTREAM_MAX_BYTES: ${NATS_JETSTREAM_MAX_BYTES:-536870912}
+      NATS_JETSTREAM_MAX_AGE_SECONDS: ${NATS_JETSTREAM_MAX_AGE_SECONDS:-604800}
+      NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS: ${NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS:-120}
+      RUST_JOB_BATCH_SIZE: ${RUST_RENDERER_JOB_BATCH_SIZE:-4}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-50}
+      RUST_JOB_LEASE_SECONDS: ${RUST_RENDERER_JOB_LEASE_SECONDS:-120}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_RENDERER_JOB_ACK_WAIT_SECONDS:-180}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_RENDERER_JOB_MAX_ACK_PENDING:-4}
+      RUST_JOB_CONCURRENCY: ${RUST_RENDERER_CONCURRENCY:-2}
+      RUST_WORKER_QUEUE: renderer
+      DOCGEN_PUBLIC_BASE_URL: ${DOCGEN_PUBLIC_BASE_URL:?Set DOCGEN_PUBLIC_BASE_URL}
+      RUNTIME_MEDIA_ROOT: /app/media
+      RUST_RENDERER_MAX_BYTES: ${RUST_RENDERER_MAX_BYTES:-52428800}
+      RUST_RENDERER_FONT_REGULAR: ${RUST_RENDERER_FONT_REGULAR:-/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf:/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}
+      RUST_RENDERER_FONT_ARABIC: ${RUST_RENDERER_FONT_ARABIC:-/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf:/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_RENDERER_WORKER_LOG:-info,sqlx=warn,async_nats=warn,printpdf=warn}
+    networks:
+      - data
+    volumes:
+      - private_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 160m
+    mem_reservation: 48m
+    cpus: 0.30
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+
+  rust-worker-zatca-orchestrator:
+    image: cs-fatoora-rust-zatca:production
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    # The authoritative compliance worker must read mode-0600 signing material
+    # and write signed XML; it shares Django appuser's non-root filesystem UID.
+    user: "1000:1000"
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_ZATCA_ORCHESTRATOR_WORKER_DB_MAX_CONNECTIONS:-2}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      RUST_JOB_BATCH_SIZE: ${RUST_ZATCA_ORCHESTRATOR_JOB_BATCH_SIZE:-1}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-50}
+      RUST_JOB_LEASE_SECONDS: ${RUST_ZATCA_ORCHESTRATOR_JOB_LEASE_SECONDS:-420}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_ZATCA_ORCHESTRATOR_JOB_ACK_WAIT_SECONDS:-480}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_ZATCA_ORCHESTRATOR_JOB_MAX_ACK_PENDING:-1}
+      RUST_JOB_CONCURRENCY: ${RUST_ZATCA_ORCHESTRATOR_CONCURRENCY:-1}
+      RUST_WORKER_QUEUE: zatca-orchestrator
+      RUST_ZATCA_ORCHESTRATION_CHAIN_LEASE_SECONDS: ${RUST_ZATCA_ORCHESTRATION_CHAIN_LEASE_SECONDS:-900}
+      RUST_ZATCA_COMPLIANCE_MAX_BYTES: ${RUST_ZATCA_COMPLIANCE_MAX_BYTES:-10485760}
+      RUST_ZATCA_SDK_VALIDATE_UNSIGNED: ${RUST_ZATCA_SDK_VALIDATE_UNSIGNED:-false}
+      RUST_ZATCA_TRUST_ROOT: /app/zatca-trust
+      RUST_ZATCA_SANDBOX_TRUST_SHA256: ${RUST_ZATCA_SANDBOX_TRUST_SHA256:-}
+      RUST_ZATCA_SIMULATION_TRUST_SHA256: ${RUST_ZATCA_SIMULATION_TRUST_SHA256:-}
+      RUST_ZATCA_PRODUCTION_TRUST_SHA256: ${RUST_ZATCA_PRODUCTION_TRUST_SHA256:-}
+      RUST_ZATCA_SANDBOX_CRL_URLS: ${RUST_ZATCA_SANDBOX_CRL_URLS:-}
+      RUST_ZATCA_SIMULATION_CRL_URLS: ${RUST_ZATCA_SIMULATION_CRL_URLS:-}
+      RUST_ZATCA_PRODUCTION_CRL_URLS: ${RUST_ZATCA_PRODUCTION_CRL_URLS:-}
+      RUST_ZATCA_SIGNER_BACKEND: ${RUST_ZATCA_SIGNER_BACKEND:-pkcs11}
+      RUST_ZATCA_PKCS11_BRIDGE_ROOT: /app/zatca-pkcs11
+      RUST_ZATCA_PKCS11_MODULE_SHA256_FILE: ${RUST_ZATCA_PKCS11_MODULE_SHA256_FILE:-/app/zatca-pkcs11/module.sha256}
+      RUST_ZATCA_PKCS11_LIBRARY: ${RUST_ZATCA_PKCS11_LIBRARY:-/usr/lib/softhsm/libsofthsm2.so}
+      RUST_ZATCA_PKCS11_TOKEN_LABEL: ${RUST_ZATCA_PKCS11_TOKEN_LABEL:-cs-docs-keys}
+      RUST_ZATCA_PKCS11_PIN_FILE: /run/secrets/zatca_pkcs11_pin
+      SOFTHSM2_CONF: /app/zatca-pkcs11/softhsm2.conf
+      RUST_ZATCA_PRIVATE_WORK_ROOT: /run/zatca-private
+      ZATCA_PHASE2_ARTIFACT_ROOT: /app/media/zatca/xml
+      ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY: ${ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY:?Set ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY}
+      RUST_ZATCA_JOB_SECRET_KEY: ${RUST_ZATCA_JOB_SECRET_KEY:-}
+      RUST_ZATCA_CHECKPOINT_SECRET_KEY: ${RUST_ZATCA_CHECKPOINT_SECRET_KEY:-}
+      ZATCA_PHASE2_SDK_ROOT: /app/vendor/zatca_sdk/zatca-einvoicing-sdk-Java-238-R3.4.8
+      ZATCA_PHASE2_SDK_JAVA_BIN: /opt/java/openjdk/bin/java
+      ZATCA_PHASE2_SDK_TIMEOUT_SECONDS: ${ZATCA_PHASE2_SDK_TIMEOUT_SECONDS:-120}
+      ZATCA_PHASE2_RUNTIME_MODE: ${ZATCA_PHASE2_RUNTIME_MODE:-development}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_SANDBOX_BASE_URL: ${ZATCA_PHASE2_SANDBOX_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_SIMULATION_BASE_URL: ${ZATCA_PHASE2_SIMULATION_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_PRODUCTION_BASE_URL: ${ZATCA_PHASE2_PRODUCTION_BASE_URL:-}
+      ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS:-10}
+      ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS:-40}
+      ZATCA_PHASE2_VERIFY_SSL: ${ZATCA_PHASE2_VERIFY_SSL:-true}
+      ZATCA_PHASE2_ACCEPT_VERSION: ${ZATCA_PHASE2_ACCEPT_VERSION:-V2}
+      ZATCA_PHASE2_USER_AGENT: ${ZATCA_PHASE2_USER_AGENT:-docgen-zatca-rust/1.0}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_ZATCA_ORCHESTRATOR_WORKER_LOG:-info,sqlx=warn,async_nats=warn}
+    networks: [data]
+    secrets:
+      - zatca_pkcs11_pin
+    volumes:
+      - zatca_pkcs11_tokens:/var/lib/zatca-token
+      - private_media:/app/media
+      - ${ZATCA_TRUST_HOST_PATH:-./deployment/zatca-trust}:/app/zatca-trust:ro
+    depends_on:
+      db: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /run/zatca-private:size=128m,mode=0700,uid=1000,gid=1000,noexec,nosuid,nodev
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 640m
+    mem_reservation: 192m
+    cpus: 0.75
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+  rust-worker-zatca:
+    image: cs-fatoora-rust-runtime:production
+    command: ["/usr/local/bin/docgen-runtime-worker"]
+    # Django appuser owns Phase 2 local secrets as mode 0600. Only this isolated
+    # Rust worker shares that non-root filesystem identity; other Rust services stay UID 10002.
+    user: "1000:1000"
+    environment:
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      RUST_DB_SSL_MODE: disable
+      RUST_DB_MAX_CONNECTIONS: ${RUST_ZATCA_WORKER_DB_MAX_CONNECTIONS:-2}
+      RUST_DB_MIN_CONNECTIONS: "1"
+      RUST_DB_ACQUIRE_TIMEOUT_SECONDS: ${RUST_DB_ACQUIRE_TIMEOUT_SECONDS:-5}
+      RUST_DB_IDLE_TIMEOUT_SECONDS: ${RUST_DB_IDLE_TIMEOUT_SECONDS:-300}
+      NATS_URL: nats://nats:4222
+      NATS_JETSTREAM_NAME: ${NATS_JETSTREAM_NAME:-DOCGEN_JOBS}
+      NATS_JOB_SUBJECT_PREFIX: ${NATS_JOB_SUBJECT_PREFIX:-docgen.jobs}
+      NATS_JETSTREAM_MAX_MESSAGES: ${NATS_JETSTREAM_MAX_MESSAGES:-1000000}
+      NATS_JETSTREAM_MAX_BYTES: ${NATS_JETSTREAM_MAX_BYTES:-536870912}
+      NATS_JETSTREAM_MAX_AGE_SECONDS: ${NATS_JETSTREAM_MAX_AGE_SECONDS:-604800}
+      NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS: ${NATS_JETSTREAM_DUPLICATE_WINDOW_SECONDS:-120}
+      RUST_JOB_BATCH_SIZE: ${RUST_ZATCA_JOB_BATCH_SIZE:-4}
+      RUST_JOB_POLL_INTERVAL_MS: ${RUST_JOB_POLL_INTERVAL_MS:-50}
+      RUST_JOB_LEASE_SECONDS: ${RUST_ZATCA_JOB_LEASE_SECONDS:-120}
+      RUST_JOB_ACK_WAIT_SECONDS: ${RUST_ZATCA_JOB_ACK_WAIT_SECONDS:-180}
+      RUST_JOB_MAX_ACK_PENDING: ${RUST_ZATCA_JOB_MAX_ACK_PENDING:-4}
+      RUST_JOB_CONCURRENCY: ${RUST_ZATCA_CONCURRENCY:-2}
+      RUST_WORKER_QUEUE: zatca
+      ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY: ${ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY:?Set ZATCA_PHASE2_LOCAL_SECRET_ENCRYPTION_KEY}
+      ZATCA_PHASE2_ARTIFACT_ROOT: /app/media/zatca/xml
+      ZATCA_PHASE2_SANDBOX_BASE_URL: ${ZATCA_PHASE2_SANDBOX_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_SIMULATION_BASE_URL: ${ZATCA_PHASE2_SIMULATION_BASE_URL:-https://gw-fatoora.zatca.gov.sa}
+      ZATCA_PHASE2_PRODUCTION_BASE_URL: ${ZATCA_PHASE2_PRODUCTION_BASE_URL:-}
+      ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_CONNECT_TIMEOUT_SECONDS:-10}
+      ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS: ${ZATCA_PHASE2_HTTP_READ_TIMEOUT_SECONDS:-40}
+      ZATCA_PHASE2_VERIFY_SSL: ${ZATCA_PHASE2_VERIFY_SSL:-true}
+      ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT: ${ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT:-false}
+      ZATCA_PHASE2_USER_AGENT: ${ZATCA_PHASE2_USER_AGENT:-docgen-zatca-rust/1.0}
+      ZATCA_PHASE2_ACCEPT_VERSION: ${ZATCA_PHASE2_ACCEPT_VERSION:-V2}
+      RUST_GRACEFUL_SHUTDOWN_SECONDS: ${RUST_GRACEFUL_SHUTDOWN_SECONDS:-20}
+      RUST_LOG_FORMAT: ${RUST_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_ZATCA_WORKER_LOG:-info,sqlx=warn,async_nats=warn,reqwest=warn}
+    networks:
+      - data
+    volumes:
+      - private_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docgen-runtime-worker", "probe-ready"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 192m
+    mem_reservation: 64m
+    cpus: 0.35
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  frontend:
+    image: cs-fatoora-frontend:production
+    # Admin is reachable only from the VPS loopback interface over SSH.
+    ports:
+      - "127.0.0.1:18084:8082"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - staticfiles:/app/staticfiles:ro
+    expose:
+      - "8080"
+    networks:
+      - edge
+      - app
+    depends_on:
+      web:
+        condition: service_healthy
+      rust-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 48m
+    mem_reservation: 16m
+    cpus: 0.15
+    pids_limit: 48
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:?Set CLOUDFLARED_IMAGE to a reviewed pinned version}
+    # Compose file-backed secrets retain host ownership. Run cloudflared as the
+    # deploy account so it can read the mode-600 token without making it public.
+    user: "${DOCGEN_HOST_UID:-1000}:${DOCGEN_HOST_GID:-1000}"
+    command:
+      - tunnel
+      - run
+      - --token-file
+      - /run/secrets/cloudflare_tunnel_token
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    secrets:
+      - cloudflare_tunnel_token
+    networks:
+      - edge
+    depends_on:
+      frontend:
+        condition: service_healthy
+    mem_limit: 64m
+    mem_reservation: 24m
+    cpus: 0.15
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  zatca_pkcs11_tokens:
+  postgres_data:
+  nats_data:
+  staticfiles:
+  private_media:
+
+networks:
+  edge:
+  app:
+  data:
+    internal: true
+
+secrets:
+  zatca_pkcs11_pin:
+    file: ${ZATCA_PKCS11_PIN_HOST_PATH:-./secrets/zatca-pkcs11-pin}
+  cloudflare_tunnel_token:
+    file: ./secrets/cloudflare-tunnel-token

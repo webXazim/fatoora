@@ -1,0 +1,2132 @@
+{
+  "version": "2026.04",
+  "documents": [
+    {
+      "code": "quotation",
+      "name": "Quotation",
+      "lifecycle_stage": "pre_sales",
+      "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+      "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+      "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+      "money_effect": "none"
+    },
+    {
+      "code": "proforma_invoice",
+      "name": "Proforma Invoice",
+      "lifecycle_stage": "pre_billing",
+      "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+      "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+      "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+      "money_effect": "none"
+    },
+    {
+      "code": "service_agreement",
+      "name": "Service Agreement",
+      "lifecycle_stage": "contracting",
+      "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+      "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+      "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+      "money_effect": "none"
+    },
+    {
+      "code": "purchase_order",
+      "name": "Purchase Order",
+      "lifecycle_stage": "ordering",
+      "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+      "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+      "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+      "money_effect": "payable_source"
+    },
+    {
+      "code": "delivery_note",
+      "name": "Delivery Note",
+      "lifecycle_stage": "fulfillment",
+      "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+      "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+      "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+      "money_effect": "none"
+    },
+    {
+      "code": "vat_invoice",
+      "name": "VAT Invoice",
+      "lifecycle_stage": "billing",
+      "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+      "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+      "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+      "money_effect": "receivable_created"
+    },
+    {
+      "code": "receipt_voucher",
+      "name": "Receipt Voucher",
+      "lifecycle_stage": "settlement_inbound",
+      "purpose": "Proof and accounting record of incoming money received by the business.",
+      "when_to_create": "Create when the business receives full or partial payment from a customer.",
+      "why_to_create": "It records settlement against the receivable and closes or reduces outstanding balances.",
+      "money_effect": "incoming_money"
+    },
+    {
+      "code": "payment_voucher",
+      "name": "Payment Voucher",
+      "lifecycle_stage": "settlement_outbound",
+      "purpose": "Proof and accounting record of outgoing money paid by the business.",
+      "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+      "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+      "money_effect": "outgoing_money"
+    },
+    {
+      "code": "credit_note",
+      "name": "Credit Note",
+      "lifecycle_stage": "post_billing_adjustment",
+      "purpose": "Downward adjustment or reversal of an already issued VAT invoice.",
+      "when_to_create": "Create when a billed amount must be reduced because of returns, discounts, or corrections.",
+      "why_to_create": "It preserves the invoice history while adjusting the financial outcome safely.",
+      "money_effect": "credit_adjustment"
+    },
+    {
+      "code": "debit_note",
+      "name": "Debit Note",
+      "lifecycle_stage": "post_billing_adjustment",
+      "purpose": "Upward adjustment to an already issued VAT invoice.",
+      "when_to_create": "Create when additional approved charges or underbilling corrections must be added after issuance.",
+      "why_to_create": "It increases the billed amount without rewriting the historical invoice.",
+      "money_effect": "debit_adjustment"
+    }
+  ],
+  "guides": [
+    {
+      "code": "quotation",
+      "name": "Quotation",
+      "lifecycle_stage": "pre_sales",
+      "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+      "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+      "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+      "money_effect": "none",
+      "typical_previous_documents": [],
+      "typical_next_documents": [
+        {
+          "code": "proforma_invoice",
+          "name": "Proforma Invoice",
+          "lifecycle_stage": "pre_billing",
+          "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+          "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+          "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+          "money_effect": "none"
+        },
+        {
+          "code": "purchase_order",
+          "name": "Purchase Order",
+          "lifecycle_stage": "ordering",
+          "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+          "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+          "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+          "money_effect": "payable_source"
+        },
+        {
+          "code": "service_agreement",
+          "name": "Service Agreement",
+          "lifecycle_stage": "contracting",
+          "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+          "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+          "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+          "money_effect": "none"
+        },
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        }
+      ],
+      "notes": [
+        "Use quotation as the earliest commercial anchor when there is no tax invoice yet.",
+        "Accepted quotations are commonly converted into operational or billing documents."
+      ],
+      "incoming_relations": [
+        {
+          "from_document": {
+            "code": "proforma_invoice",
+            "name": "Proforma Invoice",
+            "lifecycle_stage": "pre_billing",
+            "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+            "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+            "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+            "money_effect": "none"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "derived_from",
+            "references"
+          ],
+          "primary_relation_type": "derived_from",
+          "lifecycle_group": "commercial_conversion",
+          "when_to_create": "When a quotation has been accepted enough to prepare a formal pre-billing document.",
+          "why_to_create": "To preserve commercial lineage from the quote into a pre-invoice approval or advance-payment stage.",
+          "headline": "Proforma invoice based on quotation",
+          "description": "Use this when the proforma invoice is prepared from an accepted quotation.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "derived_from",
+            "references",
+            "generated_from"
+          ],
+          "primary_relation_type": "generated_from",
+          "lifecycle_group": "commercial_conversion",
+          "when_to_create": "When the buyer formalizes acceptance of the quotation as an order.",
+          "why_to_create": "To preserve the commercial trail from quoted offer to ordered commitment.",
+          "headline": "Purchase order based on quotation",
+          "description": "Use this when a buyer-issued purchase order is created from an earlier quotation.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "service_agreement",
+            "name": "Service Agreement",
+            "lifecycle_stage": "contracting",
+            "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+            "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+            "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+            "money_effect": "none"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references",
+            "derived_from"
+          ],
+          "primary_relation_type": "derived_from",
+          "lifecycle_group": "contracting",
+          "when_to_create": "When the quotation is accepted and must be formalized into contractual terms.",
+          "why_to_create": "To preserve the path from commercial offer to binding agreement.",
+          "headline": "Service agreement formalizes quotation",
+          "description": "Use this when the agreement is the contractual expression of an accepted quotation.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "converted_from",
+            "derived_from",
+            "references"
+          ],
+          "primary_relation_type": "converted_from",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the taxable sale is billed directly from an approved quotation.",
+          "why_to_create": "To show that the invoice originates from the commercial quotation.",
+          "headline": "VAT invoice converted from quotation",
+          "description": "Use this when the quotation directly turns into a billable invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        }
+      ],
+      "outgoing_relations": []
+    },
+    {
+      "code": "proforma_invoice",
+      "name": "Proforma Invoice",
+      "lifecycle_stage": "pre_billing",
+      "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+      "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+      "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+      "money_effect": "none",
+      "typical_previous_documents": [
+        {
+          "code": "quotation",
+          "name": "Quotation",
+          "lifecycle_stage": "pre_sales",
+          "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+          "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+          "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+          "money_effect": "none"
+        }
+      ],
+      "typical_next_documents": [
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        },
+        {
+          "code": "payment_voucher",
+          "name": "Payment Voucher",
+          "lifecycle_stage": "settlement_outbound",
+          "purpose": "Proof and accounting record of outgoing money paid by the business.",
+          "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+          "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+          "money_effect": "outgoing_money"
+        }
+      ],
+      "notes": [
+        "Proforma invoices are usually informational or approval-driven and should not replace the final VAT invoice."
+      ],
+      "incoming_relations": [
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "proforma_invoice",
+            "name": "Proforma Invoice",
+            "lifecycle_stage": "pre_billing",
+            "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+            "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+            "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "converted_from",
+            "derived_from",
+            "references"
+          ],
+          "primary_relation_type": "converted_from",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the final bill is issued after an earlier proforma invoice.",
+          "why_to_create": "To connect pre-billing approval to the final tax invoice.",
+          "headline": "VAT invoice converted from proforma invoice",
+          "description": "Use this when the proforma invoice is finalized into the actual VAT invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "proforma_invoice_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "payment_voucher",
+            "name": "Payment Voucher",
+            "lifecycle_stage": "settlement_outbound",
+            "purpose": "Proof and accounting record of outgoing money paid by the business.",
+            "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+            "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+            "money_effect": "outgoing_money"
+          },
+          "to_document": {
+            "code": "proforma_invoice",
+            "name": "Proforma Invoice",
+            "lifecycle_stage": "pre_billing",
+            "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+            "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+            "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "partially_settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When the business pays against an advance or proforma-based payable workflow.",
+          "why_to_create": "To preserve the trace between the outbound payment and the underlying proforma payable context.",
+          "headline": "Payment voucher settles proforma invoice",
+          "description": "Use this when the payment voucher is used in a pre-billing or advance-payment payable flow.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "proforma_invoice_id"
+          ]
+        }
+      ],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "proforma_invoice",
+            "name": "Proforma Invoice",
+            "lifecycle_stage": "pre_billing",
+            "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+            "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+            "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+            "money_effect": "none"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "derived_from",
+            "references"
+          ],
+          "primary_relation_type": "derived_from",
+          "lifecycle_group": "commercial_conversion",
+          "when_to_create": "When a quotation has been accepted enough to prepare a formal pre-billing document.",
+          "why_to_create": "To preserve commercial lineage from the quote into a pre-invoice approval or advance-payment stage.",
+          "headline": "Proforma invoice based on quotation",
+          "description": "Use this when the proforma invoice is prepared from an accepted quotation.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "service_agreement",
+      "name": "Service Agreement",
+      "lifecycle_stage": "contracting",
+      "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+      "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+      "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+      "money_effect": "none",
+      "typical_previous_documents": [
+        {
+          "code": "quotation",
+          "name": "Quotation",
+          "lifecycle_stage": "pre_sales",
+          "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+          "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+          "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+          "money_effect": "none"
+        }
+      ],
+      "typical_next_documents": [
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        },
+        {
+          "code": "payment_voucher",
+          "name": "Payment Voucher",
+          "lifecycle_stage": "settlement_outbound",
+          "purpose": "Proof and accounting record of outgoing money paid by the business.",
+          "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+          "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+          "money_effect": "outgoing_money"
+        }
+      ],
+      "notes": [
+        "Use service agreements when commercial approval alone is not strong enough and formal terms are required."
+      ],
+      "incoming_relations": [
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "service_agreement",
+            "name": "Service Agreement",
+            "lifecycle_stage": "contracting",
+            "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+            "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+            "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references",
+            "derived_from"
+          ],
+          "primary_relation_type": "supports",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the invoice is issued under a service agreement or recurring contractual terms.",
+          "why_to_create": "To show the contract that governs the billed work or milestone.",
+          "headline": "VAT invoice governed by service agreement",
+          "description": "Use this when the service agreement governs the invoice terms or billing cycle.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "service_agreement_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "payment_voucher",
+            "name": "Payment Voucher",
+            "lifecycle_stage": "settlement_outbound",
+            "purpose": "Proof and accounting record of outgoing money paid by the business.",
+            "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+            "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+            "money_effect": "outgoing_money"
+          },
+          "to_document": {
+            "code": "service_agreement",
+            "name": "Service Agreement",
+            "lifecycle_stage": "contracting",
+            "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+            "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+            "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When an outbound payment is made under a service agreement obligation.",
+          "why_to_create": "To connect the payment to the contract or milestone being settled.",
+          "headline": "Payment voucher settles service agreement",
+          "description": "Use this when the payment discharges an agreement-based payable or milestone.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "service_agreement_id"
+          ]
+        }
+      ],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "service_agreement",
+            "name": "Service Agreement",
+            "lifecycle_stage": "contracting",
+            "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+            "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+            "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+            "money_effect": "none"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references",
+            "derived_from"
+          ],
+          "primary_relation_type": "derived_from",
+          "lifecycle_group": "contracting",
+          "when_to_create": "When the quotation is accepted and must be formalized into contractual terms.",
+          "why_to_create": "To preserve the path from commercial offer to binding agreement.",
+          "headline": "Service agreement formalizes quotation",
+          "description": "Use this when the agreement is the contractual expression of an accepted quotation.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "purchase_order",
+      "name": "Purchase Order",
+      "lifecycle_stage": "ordering",
+      "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+      "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+      "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+      "money_effect": "payable_source",
+      "typical_previous_documents": [
+        {
+          "code": "quotation",
+          "name": "Quotation",
+          "lifecycle_stage": "pre_sales",
+          "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+          "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+          "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+          "money_effect": "none"
+        }
+      ],
+      "typical_next_documents": [
+        {
+          "code": "delivery_note",
+          "name": "Delivery Note",
+          "lifecycle_stage": "fulfillment",
+          "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+          "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+          "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+          "money_effect": "none"
+        },
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        },
+        {
+          "code": "payment_voucher",
+          "name": "Payment Voucher",
+          "lifecycle_stage": "settlement_outbound",
+          "purpose": "Proof and accounting record of outgoing money paid by the business.",
+          "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+          "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+          "money_effect": "outgoing_money"
+        }
+      ],
+      "notes": [
+        "Purchase orders commonly drive fulfillment and supplier-side settlement matching."
+      ],
+      "incoming_relations": [
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references"
+          ],
+          "primary_relation_type": "supports",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the invoice is billed against an approved purchase order.",
+          "why_to_create": "To support invoice matching, procurement traceability, and order-based billing.",
+          "headline": "VAT invoice billed against purchase order",
+          "description": "Use this when the purchase order is the operational source for the invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "purchase_order_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "delivery_note",
+            "name": "Delivery Note",
+            "lifecycle_stage": "fulfillment",
+            "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+            "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+            "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+            "money_effect": "none"
+          },
+          "to_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "allowed_relation_types": [
+            "fulfills",
+            "partially_fulfills",
+            "references"
+          ],
+          "primary_relation_type": "fulfills",
+          "lifecycle_group": "fulfillment",
+          "when_to_create": "When goods or deliverables are fulfilled against an approved purchase order.",
+          "why_to_create": "To prove fulfillment and make order-to-delivery traceability explicit.",
+          "headline": "Delivery note fulfills purchase order",
+          "description": "Use this when the delivery note records full or partial fulfillment of the order.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "purchase_order_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "payment_voucher",
+            "name": "Payment Voucher",
+            "lifecycle_stage": "settlement_outbound",
+            "purpose": "Proof and accounting record of outgoing money paid by the business.",
+            "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+            "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+            "money_effect": "outgoing_money"
+          },
+          "to_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "partially_settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When the business pays an obligation created by or linked to the purchase order.",
+          "why_to_create": "To record outgoing settlement tied back to the operational source.",
+          "headline": "Payment voucher settles purchase order",
+          "description": "Use this when an outbound payment settles all or part of the purchase-driven payable.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "purchase_order_id"
+          ]
+        }
+      ],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "derived_from",
+            "references",
+            "generated_from"
+          ],
+          "primary_relation_type": "generated_from",
+          "lifecycle_group": "commercial_conversion",
+          "when_to_create": "When the buyer formalizes acceptance of the quotation as an order.",
+          "why_to_create": "To preserve the commercial trail from quoted offer to ordered commitment.",
+          "headline": "Purchase order based on quotation",
+          "description": "Use this when a buyer-issued purchase order is created from an earlier quotation.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "delivery_note",
+      "name": "Delivery Note",
+      "lifecycle_stage": "fulfillment",
+      "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+      "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+      "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+      "money_effect": "none",
+      "typical_previous_documents": [
+        {
+          "code": "purchase_order",
+          "name": "Purchase Order",
+          "lifecycle_stage": "ordering",
+          "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+          "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+          "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+          "money_effect": "payable_source"
+        }
+      ],
+      "typical_next_documents": [
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        }
+      ],
+      "notes": [
+        "Use delivery notes when proof of fulfillment matters for invoicing or dispute resolution."
+      ],
+      "incoming_relations": [
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "delivery_note",
+            "name": "Delivery Note",
+            "lifecycle_stage": "fulfillment",
+            "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+            "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+            "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references"
+          ],
+          "primary_relation_type": "supports",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the invoice is raised after fulfillment was recorded through a delivery note.",
+          "why_to_create": "To tie the billing back to proof of fulfillment.",
+          "headline": "VAT invoice supported by delivery note",
+          "description": "Use this when delivery or fulfillment evidence supports the invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "delivery_note_id"
+          ]
+        }
+      ],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "delivery_note",
+            "name": "Delivery Note",
+            "lifecycle_stage": "fulfillment",
+            "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+            "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+            "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+            "money_effect": "none"
+          },
+          "to_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "allowed_relation_types": [
+            "fulfills",
+            "partially_fulfills",
+            "references"
+          ],
+          "primary_relation_type": "fulfills",
+          "lifecycle_group": "fulfillment",
+          "when_to_create": "When goods or deliverables are fulfilled against an approved purchase order.",
+          "why_to_create": "To prove fulfillment and make order-to-delivery traceability explicit.",
+          "headline": "Delivery note fulfills purchase order",
+          "description": "Use this when the delivery note records full or partial fulfillment of the order.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "purchase_order_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "vat_invoice",
+      "name": "VAT Invoice",
+      "lifecycle_stage": "billing",
+      "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+      "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+      "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+      "money_effect": "receivable_created",
+      "typical_previous_documents": [
+        {
+          "code": "quotation",
+          "name": "Quotation",
+          "lifecycle_stage": "pre_sales",
+          "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+          "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+          "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+          "money_effect": "none"
+        },
+        {
+          "code": "proforma_invoice",
+          "name": "Proforma Invoice",
+          "lifecycle_stage": "pre_billing",
+          "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+          "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+          "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+          "money_effect": "none"
+        },
+        {
+          "code": "purchase_order",
+          "name": "Purchase Order",
+          "lifecycle_stage": "ordering",
+          "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+          "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+          "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+          "money_effect": "payable_source"
+        },
+        {
+          "code": "delivery_note",
+          "name": "Delivery Note",
+          "lifecycle_stage": "fulfillment",
+          "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+          "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+          "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+          "money_effect": "none"
+        },
+        {
+          "code": "service_agreement",
+          "name": "Service Agreement",
+          "lifecycle_stage": "contracting",
+          "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+          "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+          "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+          "money_effect": "none"
+        }
+      ],
+      "typical_next_documents": [
+        {
+          "code": "receipt_voucher",
+          "name": "Receipt Voucher",
+          "lifecycle_stage": "settlement_inbound",
+          "purpose": "Proof and accounting record of incoming money received by the business.",
+          "when_to_create": "Create when the business receives full or partial payment from a customer.",
+          "why_to_create": "It records settlement against the receivable and closes or reduces outstanding balances.",
+          "money_effect": "incoming_money"
+        },
+        {
+          "code": "credit_note",
+          "name": "Credit Note",
+          "lifecycle_stage": "post_billing_adjustment",
+          "purpose": "Downward adjustment or reversal of an already issued VAT invoice.",
+          "when_to_create": "Create when a billed amount must be reduced because of returns, discounts, or corrections.",
+          "why_to_create": "It preserves the invoice history while adjusting the financial outcome safely.",
+          "money_effect": "credit_adjustment"
+        },
+        {
+          "code": "debit_note",
+          "name": "Debit Note",
+          "lifecycle_stage": "post_billing_adjustment",
+          "purpose": "Upward adjustment to an already issued VAT invoice.",
+          "when_to_create": "Create when additional approved charges or underbilling corrections must be added after issuance.",
+          "why_to_create": "It increases the billed amount without rewriting the historical invoice.",
+          "money_effect": "debit_adjustment"
+        }
+      ],
+      "notes": [
+        "Receipt vouchers settle VAT invoices and notes adjust them after issuance."
+      ],
+      "incoming_relations": [
+        {
+          "from_document": {
+            "code": "receipt_voucher",
+            "name": "Receipt Voucher",
+            "lifecycle_stage": "settlement_inbound",
+            "purpose": "Proof and accounting record of incoming money received by the business.",
+            "when_to_create": "Create when the business receives full or partial payment from a customer.",
+            "why_to_create": "It records settlement against the receivable and closes or reduces outstanding balances.",
+            "money_effect": "incoming_money"
+          },
+          "to_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "partially_settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When customer money is received against an issued VAT invoice.",
+          "why_to_create": "To record inbound settlement of the receivable.",
+          "headline": "Receipt voucher settles VAT invoice",
+          "description": "Use this when incoming payment settles all or part of the invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "invoice_id",
+            "vat_invoice_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "credit_note",
+            "name": "Credit Note",
+            "lifecycle_stage": "post_billing_adjustment",
+            "purpose": "Downward adjustment or reversal of an already issued VAT invoice.",
+            "when_to_create": "Create when a billed amount must be reduced because of returns, discounts, or corrections.",
+            "why_to_create": "It preserves the invoice history while adjusting the financial outcome safely.",
+            "money_effect": "credit_adjustment"
+          },
+          "to_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "allowed_relation_types": [
+            "credits",
+            "adjusts",
+            "references"
+          ],
+          "primary_relation_type": "credits",
+          "lifecycle_group": "adjustment",
+          "when_to_create": "When a billed amount must be reduced or reversed after the invoice was issued.",
+          "why_to_create": "To preserve the invoice history while decreasing the amount safely.",
+          "headline": "Credit note adjusts VAT invoice",
+          "description": "Use this when the credit note reduces or reverses amounts from the related VAT invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "invoice_id",
+            "vat_invoice_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "debit_note",
+            "name": "Debit Note",
+            "lifecycle_stage": "post_billing_adjustment",
+            "purpose": "Upward adjustment to an already issued VAT invoice.",
+            "when_to_create": "Create when additional approved charges or underbilling corrections must be added after issuance.",
+            "why_to_create": "It increases the billed amount without rewriting the historical invoice.",
+            "money_effect": "debit_adjustment"
+          },
+          "to_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "allowed_relation_types": [
+            "debits",
+            "adjusts",
+            "references"
+          ],
+          "primary_relation_type": "debits",
+          "lifecycle_group": "adjustment",
+          "when_to_create": "When extra approved charges or upward corrections must be added after invoice issuance.",
+          "why_to_create": "To increase the financial outcome while preserving invoice history.",
+          "headline": "Debit note adjusts VAT invoice",
+          "description": "Use this when the debit note increases the amount of the related VAT invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "invoice_id",
+            "vat_invoice_id"
+          ]
+        }
+      ],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "quotation",
+            "name": "Quotation",
+            "lifecycle_stage": "pre_sales",
+            "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+            "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+            "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "converted_from",
+            "derived_from",
+            "references"
+          ],
+          "primary_relation_type": "converted_from",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the taxable sale is billed directly from an approved quotation.",
+          "why_to_create": "To show that the invoice originates from the commercial quotation.",
+          "headline": "VAT invoice converted from quotation",
+          "description": "Use this when the quotation directly turns into a billable invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "quotation_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "proforma_invoice",
+            "name": "Proforma Invoice",
+            "lifecycle_stage": "pre_billing",
+            "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+            "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+            "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "converted_from",
+            "derived_from",
+            "references"
+          ],
+          "primary_relation_type": "converted_from",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the final bill is issued after an earlier proforma invoice.",
+          "why_to_create": "To connect pre-billing approval to the final tax invoice.",
+          "headline": "VAT invoice converted from proforma invoice",
+          "description": "Use this when the proforma invoice is finalized into the actual VAT invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "proforma_invoice_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references"
+          ],
+          "primary_relation_type": "supports",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the invoice is billed against an approved purchase order.",
+          "why_to_create": "To support invoice matching, procurement traceability, and order-based billing.",
+          "headline": "VAT invoice billed against purchase order",
+          "description": "Use this when the purchase order is the operational source for the invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "purchase_order_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "delivery_note",
+            "name": "Delivery Note",
+            "lifecycle_stage": "fulfillment",
+            "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+            "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+            "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references"
+          ],
+          "primary_relation_type": "supports",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the invoice is raised after fulfillment was recorded through a delivery note.",
+          "why_to_create": "To tie the billing back to proof of fulfillment.",
+          "headline": "VAT invoice supported by delivery note",
+          "description": "Use this when delivery or fulfillment evidence supports the invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "delivery_note_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "to_document": {
+            "code": "service_agreement",
+            "name": "Service Agreement",
+            "lifecycle_stage": "contracting",
+            "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+            "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+            "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "supports",
+            "references",
+            "derived_from"
+          ],
+          "primary_relation_type": "supports",
+          "lifecycle_group": "billing",
+          "when_to_create": "When the invoice is issued under a service agreement or recurring contractual terms.",
+          "why_to_create": "To show the contract that governs the billed work or milestone.",
+          "headline": "VAT invoice governed by service agreement",
+          "description": "Use this when the service agreement governs the invoice terms or billing cycle.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "service_agreement_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "receipt_voucher",
+      "name": "Receipt Voucher",
+      "lifecycle_stage": "settlement_inbound",
+      "purpose": "Proof and accounting record of incoming money received by the business.",
+      "when_to_create": "Create when the business receives full or partial payment from a customer.",
+      "why_to_create": "It records settlement against the receivable and closes or reduces outstanding balances.",
+      "money_effect": "incoming_money",
+      "typical_previous_documents": [
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        }
+      ],
+      "typical_next_documents": [],
+      "notes": [
+        "Receipt vouchers should normally settle customer-facing invoices, not outgoing obligations."
+      ],
+      "incoming_relations": [],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "receipt_voucher",
+            "name": "Receipt Voucher",
+            "lifecycle_stage": "settlement_inbound",
+            "purpose": "Proof and accounting record of incoming money received by the business.",
+            "when_to_create": "Create when the business receives full or partial payment from a customer.",
+            "why_to_create": "It records settlement against the receivable and closes or reduces outstanding balances.",
+            "money_effect": "incoming_money"
+          },
+          "to_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "partially_settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When customer money is received against an issued VAT invoice.",
+          "why_to_create": "To record inbound settlement of the receivable.",
+          "headline": "Receipt voucher settles VAT invoice",
+          "description": "Use this when incoming payment settles all or part of the invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "invoice_id",
+            "vat_invoice_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "payment_voucher",
+      "name": "Payment Voucher",
+      "lifecycle_stage": "settlement_outbound",
+      "purpose": "Proof and accounting record of outgoing money paid by the business.",
+      "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+      "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+      "money_effect": "outgoing_money",
+      "typical_previous_documents": [
+        {
+          "code": "purchase_order",
+          "name": "Purchase Order",
+          "lifecycle_stage": "ordering",
+          "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+          "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+          "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+          "money_effect": "payable_source"
+        },
+        {
+          "code": "service_agreement",
+          "name": "Service Agreement",
+          "lifecycle_stage": "contracting",
+          "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+          "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+          "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+          "money_effect": "none"
+        },
+        {
+          "code": "proforma_invoice",
+          "name": "Proforma Invoice",
+          "lifecycle_stage": "pre_billing",
+          "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+          "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+          "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+          "money_effect": "none"
+        }
+      ],
+      "typical_next_documents": [],
+      "notes": [
+        "Payment vouchers are for outgoing money and should not be the normal settlement document for sales invoices."
+      ],
+      "incoming_relations": [],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "payment_voucher",
+            "name": "Payment Voucher",
+            "lifecycle_stage": "settlement_outbound",
+            "purpose": "Proof and accounting record of outgoing money paid by the business.",
+            "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+            "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+            "money_effect": "outgoing_money"
+          },
+          "to_document": {
+            "code": "purchase_order",
+            "name": "Purchase Order",
+            "lifecycle_stage": "ordering",
+            "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+            "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+            "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+            "money_effect": "payable_source"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "partially_settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When the business pays an obligation created by or linked to the purchase order.",
+          "why_to_create": "To record outgoing settlement tied back to the operational source.",
+          "headline": "Payment voucher settles purchase order",
+          "description": "Use this when an outbound payment settles all or part of the purchase-driven payable.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "purchase_order_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "payment_voucher",
+            "name": "Payment Voucher",
+            "lifecycle_stage": "settlement_outbound",
+            "purpose": "Proof and accounting record of outgoing money paid by the business.",
+            "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+            "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+            "money_effect": "outgoing_money"
+          },
+          "to_document": {
+            "code": "service_agreement",
+            "name": "Service Agreement",
+            "lifecycle_stage": "contracting",
+            "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+            "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+            "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When an outbound payment is made under a service agreement obligation.",
+          "why_to_create": "To connect the payment to the contract or milestone being settled.",
+          "headline": "Payment voucher settles service agreement",
+          "description": "Use this when the payment discharges an agreement-based payable or milestone.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "service_agreement_id"
+          ]
+        },
+        {
+          "from_document": {
+            "code": "payment_voucher",
+            "name": "Payment Voucher",
+            "lifecycle_stage": "settlement_outbound",
+            "purpose": "Proof and accounting record of outgoing money paid by the business.",
+            "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+            "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+            "money_effect": "outgoing_money"
+          },
+          "to_document": {
+            "code": "proforma_invoice",
+            "name": "Proforma Invoice",
+            "lifecycle_stage": "pre_billing",
+            "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+            "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+            "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+            "money_effect": "none"
+          },
+          "allowed_relation_types": [
+            "settles",
+            "partially_settles",
+            "references"
+          ],
+          "primary_relation_type": "settles",
+          "lifecycle_group": "settlement",
+          "when_to_create": "When the business pays against an advance or proforma-based payable workflow.",
+          "why_to_create": "To preserve the trace between the outbound payment and the underlying proforma payable context.",
+          "headline": "Payment voucher settles proforma invoice",
+          "description": "Use this when the payment voucher is used in a pre-billing or advance-payment payable flow.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "proforma_invoice_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "credit_note",
+      "name": "Credit Note",
+      "lifecycle_stage": "post_billing_adjustment",
+      "purpose": "Downward adjustment or reversal of an already issued VAT invoice.",
+      "when_to_create": "Create when a billed amount must be reduced because of returns, discounts, or corrections.",
+      "why_to_create": "It preserves the invoice history while adjusting the financial outcome safely.",
+      "money_effect": "credit_adjustment",
+      "typical_previous_documents": [
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        }
+      ],
+      "typical_next_documents": [],
+      "notes": [
+        "Credit notes should always point back to the VAT invoice they adjust."
+      ],
+      "incoming_relations": [],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "credit_note",
+            "name": "Credit Note",
+            "lifecycle_stage": "post_billing_adjustment",
+            "purpose": "Downward adjustment or reversal of an already issued VAT invoice.",
+            "when_to_create": "Create when a billed amount must be reduced because of returns, discounts, or corrections.",
+            "why_to_create": "It preserves the invoice history while adjusting the financial outcome safely.",
+            "money_effect": "credit_adjustment"
+          },
+          "to_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "allowed_relation_types": [
+            "credits",
+            "adjusts",
+            "references"
+          ],
+          "primary_relation_type": "credits",
+          "lifecycle_group": "adjustment",
+          "when_to_create": "When a billed amount must be reduced or reversed after the invoice was issued.",
+          "why_to_create": "To preserve the invoice history while decreasing the amount safely.",
+          "headline": "Credit note adjusts VAT invoice",
+          "description": "Use this when the credit note reduces or reverses amounts from the related VAT invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "invoice_id",
+            "vat_invoice_id"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "debit_note",
+      "name": "Debit Note",
+      "lifecycle_stage": "post_billing_adjustment",
+      "purpose": "Upward adjustment to an already issued VAT invoice.",
+      "when_to_create": "Create when additional approved charges or underbilling corrections must be added after issuance.",
+      "why_to_create": "It increases the billed amount without rewriting the historical invoice.",
+      "money_effect": "debit_adjustment",
+      "typical_previous_documents": [
+        {
+          "code": "vat_invoice",
+          "name": "VAT Invoice",
+          "lifecycle_stage": "billing",
+          "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+          "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+          "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+          "money_effect": "receivable_created"
+        }
+      ],
+      "typical_next_documents": [],
+      "notes": [
+        "Debit notes should always point back to the VAT invoice they increase or adjust."
+      ],
+      "incoming_relations": [],
+      "outgoing_relations": [
+        {
+          "from_document": {
+            "code": "debit_note",
+            "name": "Debit Note",
+            "lifecycle_stage": "post_billing_adjustment",
+            "purpose": "Upward adjustment to an already issued VAT invoice.",
+            "when_to_create": "Create when additional approved charges or underbilling corrections must be added after issuance.",
+            "why_to_create": "It increases the billed amount without rewriting the historical invoice.",
+            "money_effect": "debit_adjustment"
+          },
+          "to_document": {
+            "code": "vat_invoice",
+            "name": "VAT Invoice",
+            "lifecycle_stage": "billing",
+            "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+            "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+            "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+            "money_effect": "receivable_created"
+          },
+          "allowed_relation_types": [
+            "debits",
+            "adjusts",
+            "references"
+          ],
+          "primary_relation_type": "debits",
+          "lifecycle_group": "adjustment",
+          "when_to_create": "When extra approved charges or upward corrections must be added after invoice issuance.",
+          "why_to_create": "To increase the financial outcome while preserving invoice history.",
+          "headline": "Debit note adjusts VAT invoice",
+          "description": "Use this when the debit note increases the amount of the related VAT invoice.",
+          "recommended": true,
+          "payload_reference_keys": [
+            "invoice_id",
+            "vat_invoice_id"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from_document": {
+        "code": "proforma_invoice",
+        "name": "Proforma Invoice",
+        "lifecycle_stage": "pre_billing",
+        "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+        "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+        "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+        "money_effect": "none"
+      },
+      "to_document": {
+        "code": "quotation",
+        "name": "Quotation",
+        "lifecycle_stage": "pre_sales",
+        "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+        "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+        "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "derived_from",
+        "references"
+      ],
+      "primary_relation_type": "derived_from",
+      "lifecycle_group": "commercial_conversion",
+      "when_to_create": "When a quotation has been accepted enough to prepare a formal pre-billing document.",
+      "why_to_create": "To preserve commercial lineage from the quote into a pre-invoice approval or advance-payment stage.",
+      "headline": "Proforma invoice based on quotation",
+      "description": "Use this when the proforma invoice is prepared from an accepted quotation.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "quotation_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "purchase_order",
+        "name": "Purchase Order",
+        "lifecycle_stage": "ordering",
+        "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+        "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+        "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+        "money_effect": "payable_source"
+      },
+      "to_document": {
+        "code": "quotation",
+        "name": "Quotation",
+        "lifecycle_stage": "pre_sales",
+        "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+        "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+        "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "derived_from",
+        "references",
+        "generated_from"
+      ],
+      "primary_relation_type": "generated_from",
+      "lifecycle_group": "commercial_conversion",
+      "when_to_create": "When the buyer formalizes acceptance of the quotation as an order.",
+      "why_to_create": "To preserve the commercial trail from quoted offer to ordered commitment.",
+      "headline": "Purchase order based on quotation",
+      "description": "Use this when a buyer-issued purchase order is created from an earlier quotation.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "quotation_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "service_agreement",
+        "name": "Service Agreement",
+        "lifecycle_stage": "contracting",
+        "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+        "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+        "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+        "money_effect": "none"
+      },
+      "to_document": {
+        "code": "quotation",
+        "name": "Quotation",
+        "lifecycle_stage": "pre_sales",
+        "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+        "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+        "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "supports",
+        "references",
+        "derived_from"
+      ],
+      "primary_relation_type": "derived_from",
+      "lifecycle_group": "contracting",
+      "when_to_create": "When the quotation is accepted and must be formalized into contractual terms.",
+      "why_to_create": "To preserve the path from commercial offer to binding agreement.",
+      "headline": "Service agreement formalizes quotation",
+      "description": "Use this when the agreement is the contractual expression of an accepted quotation.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "quotation_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "to_document": {
+        "code": "quotation",
+        "name": "Quotation",
+        "lifecycle_stage": "pre_sales",
+        "purpose": "Commercial offer that defines scope, pricing, and terms before commitment.",
+        "when_to_create": "Create when the customer is still evaluating the offer and you need to present formal pricing or scope.",
+        "why_to_create": "It anchors the pre-sales conversation, price approval, and later downstream documents.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "converted_from",
+        "derived_from",
+        "references"
+      ],
+      "primary_relation_type": "converted_from",
+      "lifecycle_group": "billing",
+      "when_to_create": "When the taxable sale is billed directly from an approved quotation.",
+      "why_to_create": "To show that the invoice originates from the commercial quotation.",
+      "headline": "VAT invoice converted from quotation",
+      "description": "Use this when the quotation directly turns into a billable invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "quotation_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "to_document": {
+        "code": "proforma_invoice",
+        "name": "Proforma Invoice",
+        "lifecycle_stage": "pre_billing",
+        "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+        "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+        "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "converted_from",
+        "derived_from",
+        "references"
+      ],
+      "primary_relation_type": "converted_from",
+      "lifecycle_group": "billing",
+      "when_to_create": "When the final bill is issued after an earlier proforma invoice.",
+      "why_to_create": "To connect pre-billing approval to the final tax invoice.",
+      "headline": "VAT invoice converted from proforma invoice",
+      "description": "Use this when the proforma invoice is finalized into the actual VAT invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "proforma_invoice_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "to_document": {
+        "code": "purchase_order",
+        "name": "Purchase Order",
+        "lifecycle_stage": "ordering",
+        "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+        "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+        "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+        "money_effect": "payable_source"
+      },
+      "allowed_relation_types": [
+        "supports",
+        "references"
+      ],
+      "primary_relation_type": "supports",
+      "lifecycle_group": "billing",
+      "when_to_create": "When the invoice is billed against an approved purchase order.",
+      "why_to_create": "To support invoice matching, procurement traceability, and order-based billing.",
+      "headline": "VAT invoice billed against purchase order",
+      "description": "Use this when the purchase order is the operational source for the invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "purchase_order_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "to_document": {
+        "code": "delivery_note",
+        "name": "Delivery Note",
+        "lifecycle_stage": "fulfillment",
+        "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+        "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+        "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "supports",
+        "references"
+      ],
+      "primary_relation_type": "supports",
+      "lifecycle_group": "billing",
+      "when_to_create": "When the invoice is raised after fulfillment was recorded through a delivery note.",
+      "why_to_create": "To tie the billing back to proof of fulfillment.",
+      "headline": "VAT invoice supported by delivery note",
+      "description": "Use this when delivery or fulfillment evidence supports the invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "delivery_note_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "to_document": {
+        "code": "service_agreement",
+        "name": "Service Agreement",
+        "lifecycle_stage": "contracting",
+        "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+        "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+        "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "supports",
+        "references",
+        "derived_from"
+      ],
+      "primary_relation_type": "supports",
+      "lifecycle_group": "billing",
+      "when_to_create": "When the invoice is issued under a service agreement or recurring contractual terms.",
+      "why_to_create": "To show the contract that governs the billed work or milestone.",
+      "headline": "VAT invoice governed by service agreement",
+      "description": "Use this when the service agreement governs the invoice terms or billing cycle.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "service_agreement_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "delivery_note",
+        "name": "Delivery Note",
+        "lifecycle_stage": "fulfillment",
+        "purpose": "Proof of delivered goods or completed deliverables against an approved order or billing context.",
+        "when_to_create": "Create at the point of physical or service delivery when receipt/acceptance needs to be recorded.",
+        "why_to_create": "It provides fulfillment evidence before or alongside billing.",
+        "money_effect": "none"
+      },
+      "to_document": {
+        "code": "purchase_order",
+        "name": "Purchase Order",
+        "lifecycle_stage": "ordering",
+        "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+        "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+        "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+        "money_effect": "payable_source"
+      },
+      "allowed_relation_types": [
+        "fulfills",
+        "partially_fulfills",
+        "references"
+      ],
+      "primary_relation_type": "fulfills",
+      "lifecycle_group": "fulfillment",
+      "when_to_create": "When goods or deliverables are fulfilled against an approved purchase order.",
+      "why_to_create": "To prove fulfillment and make order-to-delivery traceability explicit.",
+      "headline": "Delivery note fulfills purchase order",
+      "description": "Use this when the delivery note records full or partial fulfillment of the order.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "purchase_order_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "receipt_voucher",
+        "name": "Receipt Voucher",
+        "lifecycle_stage": "settlement_inbound",
+        "purpose": "Proof and accounting record of incoming money received by the business.",
+        "when_to_create": "Create when the business receives full or partial payment from a customer.",
+        "why_to_create": "It records settlement against the receivable and closes or reduces outstanding balances.",
+        "money_effect": "incoming_money"
+      },
+      "to_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "allowed_relation_types": [
+        "settles",
+        "partially_settles",
+        "references"
+      ],
+      "primary_relation_type": "settles",
+      "lifecycle_group": "settlement",
+      "when_to_create": "When customer money is received against an issued VAT invoice.",
+      "why_to_create": "To record inbound settlement of the receivable.",
+      "headline": "Receipt voucher settles VAT invoice",
+      "description": "Use this when incoming payment settles all or part of the invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "invoice_id",
+        "vat_invoice_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "payment_voucher",
+        "name": "Payment Voucher",
+        "lifecycle_stage": "settlement_outbound",
+        "purpose": "Proof and accounting record of outgoing money paid by the business.",
+        "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+        "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+        "money_effect": "outgoing_money"
+      },
+      "to_document": {
+        "code": "purchase_order",
+        "name": "Purchase Order",
+        "lifecycle_stage": "ordering",
+        "purpose": "Buyer-side authorization to supply goods or services under agreed commercial terms.",
+        "when_to_create": "Create when the buyer formally approves the work or supply and wants a controlled purchasing record.",
+        "why_to_create": "It acts as the operational approval for fulfillment and later invoice matching.",
+        "money_effect": "payable_source"
+      },
+      "allowed_relation_types": [
+        "settles",
+        "partially_settles",
+        "references"
+      ],
+      "primary_relation_type": "settles",
+      "lifecycle_group": "settlement",
+      "when_to_create": "When the business pays an obligation created by or linked to the purchase order.",
+      "why_to_create": "To record outgoing settlement tied back to the operational source.",
+      "headline": "Payment voucher settles purchase order",
+      "description": "Use this when an outbound payment settles all or part of the purchase-driven payable.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "purchase_order_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "payment_voucher",
+        "name": "Payment Voucher",
+        "lifecycle_stage": "settlement_outbound",
+        "purpose": "Proof and accounting record of outgoing money paid by the business.",
+        "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+        "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+        "money_effect": "outgoing_money"
+      },
+      "to_document": {
+        "code": "service_agreement",
+        "name": "Service Agreement",
+        "lifecycle_stage": "contracting",
+        "purpose": "Contractual record that formalizes scope, obligations, delivery terms, and payment expectations.",
+        "when_to_create": "Create when the deal needs legal terms, service commitments, or recurring/milestone obligations.",
+        "why_to_create": "It formalizes the relationship and can later support billing and settlement documents.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "settles",
+        "references"
+      ],
+      "primary_relation_type": "settles",
+      "lifecycle_group": "settlement",
+      "when_to_create": "When an outbound payment is made under a service agreement obligation.",
+      "why_to_create": "To connect the payment to the contract or milestone being settled.",
+      "headline": "Payment voucher settles service agreement",
+      "description": "Use this when the payment discharges an agreement-based payable or milestone.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "service_agreement_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "payment_voucher",
+        "name": "Payment Voucher",
+        "lifecycle_stage": "settlement_outbound",
+        "purpose": "Proof and accounting record of outgoing money paid by the business.",
+        "when_to_create": "Create when the business pays a supplier, vendor, contractor, or other payable obligation.",
+        "why_to_create": "It records the outbound settlement and links the payment to the underlying payable source.",
+        "money_effect": "outgoing_money"
+      },
+      "to_document": {
+        "code": "proforma_invoice",
+        "name": "Proforma Invoice",
+        "lifecycle_stage": "pre_billing",
+        "purpose": "Pre-invoice document used before final tax invoicing, often for prepayment or formal confirmation.",
+        "when_to_create": "Create when the buyer needs a pre-billing document before the final VAT invoice is issued.",
+        "why_to_create": "It supports approval, advance-payment, and commercial confirmation workflows without issuing the final tax invoice too early.",
+        "money_effect": "none"
+      },
+      "allowed_relation_types": [
+        "settles",
+        "partially_settles",
+        "references"
+      ],
+      "primary_relation_type": "settles",
+      "lifecycle_group": "settlement",
+      "when_to_create": "When the business pays against an advance or proforma-based payable workflow.",
+      "why_to_create": "To preserve the trace between the outbound payment and the underlying proforma payable context.",
+      "headline": "Payment voucher settles proforma invoice",
+      "description": "Use this when the payment voucher is used in a pre-billing or advance-payment payable flow.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "proforma_invoice_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "credit_note",
+        "name": "Credit Note",
+        "lifecycle_stage": "post_billing_adjustment",
+        "purpose": "Downward adjustment or reversal of an already issued VAT invoice.",
+        "when_to_create": "Create when a billed amount must be reduced because of returns, discounts, or corrections.",
+        "why_to_create": "It preserves the invoice history while adjusting the financial outcome safely.",
+        "money_effect": "credit_adjustment"
+      },
+      "to_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "allowed_relation_types": [
+        "credits",
+        "adjusts",
+        "references"
+      ],
+      "primary_relation_type": "credits",
+      "lifecycle_group": "adjustment",
+      "when_to_create": "When a billed amount must be reduced or reversed after the invoice was issued.",
+      "why_to_create": "To preserve the invoice history while decreasing the amount safely.",
+      "headline": "Credit note adjusts VAT invoice",
+      "description": "Use this when the credit note reduces or reverses amounts from the related VAT invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "invoice_id",
+        "vat_invoice_id"
+      ]
+    },
+    {
+      "from_document": {
+        "code": "debit_note",
+        "name": "Debit Note",
+        "lifecycle_stage": "post_billing_adjustment",
+        "purpose": "Upward adjustment to an already issued VAT invoice.",
+        "when_to_create": "Create when additional approved charges or underbilling corrections must be added after issuance.",
+        "why_to_create": "It increases the billed amount without rewriting the historical invoice.",
+        "money_effect": "debit_adjustment"
+      },
+      "to_document": {
+        "code": "vat_invoice",
+        "name": "VAT Invoice",
+        "lifecycle_stage": "billing",
+        "purpose": "Formal taxable sales invoice that creates the receivable and carries the commercial/tax billing truth.",
+        "when_to_create": "Create when the taxable sale is ready to be billed under the applicable tax rules.",
+        "why_to_create": "It is the financial and compliance anchor for the sale and becomes the main source for settlement and adjustments.",
+        "money_effect": "receivable_created"
+      },
+      "allowed_relation_types": [
+        "debits",
+        "adjusts",
+        "references"
+      ],
+      "primary_relation_type": "debits",
+      "lifecycle_group": "adjustment",
+      "when_to_create": "When extra approved charges or upward corrections must be added after invoice issuance.",
+      "why_to_create": "To increase the financial outcome while preserving invoice history.",
+      "headline": "Debit note adjusts VAT invoice",
+      "description": "Use this when the debit note increases the amount of the related VAT invoice.",
+      "recommended": true,
+      "payload_reference_keys": [
+        "invoice_id",
+        "vat_invoice_id"
+      ]
+    }
+  ]
+}

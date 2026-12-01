@@ -1,0 +1,204 @@
+/*
+ * Shared RichTextEditor base ownership — activated in Upgrade 112.
+ *
+ * The editor is fully self-contained under the `rich-text-editor*` namespace.
+ * UI V2 adds document-builder presentation in `patterns/rich-text-field.css`;
+ * no generic `.input` or retired compatibility stylesheet is required.
+ */
+
+.rich-text-editor {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rich-text-editor__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.rich-text-editor__header p {
+  margin: 4px 0 0;
+  color: var(--cs-text-muted);
+  font-size: 13px;
+}
+
+.rich-text-editor__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--cs-divider);
+  border-radius: 8px;
+  background: var(--cs-surface);
+}
+
+.rich-text-editor__toolbar button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid var(--cs-divider);
+  border-radius: var(--cs-radius-control);
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rich-text-editor__toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rich-text-editor__toolbar button.is-active,
+.rich-text-editor__toolbar button[aria-pressed="true"] {
+  background: var(--cs-surface-hover);
+  border-color: var(--cs-divider);
+  color: var(--cs-text);
+}
+
+.rich-text-editor__toolbar button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.rich-text-editor__surface {
+  position: relative;
+  min-width: 0;
+}
+
+.rich-text-editor__editable-control {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 320px;
+  height: auto;
+  max-height: none;
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--cs-divider);
+  border-radius: 8px;
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  font-family: var(--cs-font);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: normal;
+  direction: ltr;
+  unicode-bidi: plaintext;
+  text-align: left;
+  transition: border-color 140ms ease, box-shadow 140ms ease, height 140ms ease;
+}
+
+.rich-text-editor__editable-control:focus,
+.rich-text-editor__editable-control:focus-visible {
+  border-color: var(--cs-focus);
+  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.045);
+  outline: none;
+}
+
+.rich-text-editor__editable-control h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.rich-text-editor__editable-control p,
+.rich-text-editor__editable-control ul,
+.rich-text-editor__editable-control ol,
+.rich-text-editor__editable-control blockquote,
+.rich-text-editor__editable-control pre {
+  margin: 0 0 12px;
+}
+
+.rich-text-editor__editable-control strong,
+.rich-text-editor__editable-control b {
+  font-weight: 600;
+}
+
+.rich-text-editor__editable-control blockquote {
+  position: relative;
+  margin: 8px 0 10px;
+  padding: 7px 12px 7px 14px;
+  border: 0;
+  border-left: 3px solid var(--cs-divider);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--cs-surface) 3%, transparent);
+  color: var(--cs-text);
+  font-style: italic;
+}
+
+.rich-text-editor__editable-control blockquote::before {
+  content: none;
+}
+
+.rich-text-editor__editable-control blockquote p {
+  margin: 0 0 6px;
+}
+
+.rich-text-editor__editable-control code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--cs-surface-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.rich-text-editor__editable-control pre {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--cs-surface);
+  overflow-x: auto;
+}
+
+.rich-text-editor__editable-control a {
+  color: var(--cs-text-muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.rich-text-editor__placeholder {
+  position: absolute;
+  top: 17px;
+  left: 17px;
+  right: 17px;
+  color: var(--cs-text-muted);
+  pointer-events: none;
+  white-space: pre-line;
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.rich-text-editor__limits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  padding: 0 2px;
+  color: var(--cs-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.rich-text-editor__limits span:nth-child(2),
+.rich-text-editor__limits span:nth-child(4) {
+  color: var(--cs-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rich-text-editor__editable-control {
+    transition: none;
+  }
+}

@@ -1,0 +1,57 @@
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+secrets/
+
+# Runtime data / release evidence
+backups/
+releases/
+media/
+staticfiles/
+.deployment-state/
+output/
+tmp/
+dist/
+
+# Third-party build assets are installed separately on build hosts
+vendor/
+temp/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.sqlite3
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.venv/
+venv/
+dvenv/
+dVenv/
+
+# Rust
+rust/target/
+
+# Frontend
+frontend/fatoora/node_modules/
+frontend/fatoora/dist/
+frontend/fatoora/public/pdfjs/
+*.tsbuildinfo
+
+# Local build/editor noise
+*.log
+*.tmp
+*.swp
+.DS_Store
+.idea/
+.vscode/
+# Local transfer/release archives (never commit deployment packages)
+frontend/*.zip
+config-*.zip
+cs-fatoora*.zip

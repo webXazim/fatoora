@@ -1,0 +1,24 @@
+[package]
+name = "docgen-zatca-control"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+base64.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+x509-parser = "0.18"
+docgen-zatca-engine = { path = "../zatca-engine" }
+docgen-zatca-secrets = { path = "../zatca-secrets" }
+
+[lints]
+workspace = true

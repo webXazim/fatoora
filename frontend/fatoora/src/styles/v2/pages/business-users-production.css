@@ -1,0 +1,254 @@
+/* Upgrade 66 · owner-managed company users, credentials and product access. */
+.ui-v2-business-administration-page .ui-v2-users66-page {
+  min-width: 0;
+  gap: 14px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, .8fr);
+  align-items: center;
+  gap: 18px;
+  padding: 15px 16px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership > div:first-child {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership > div:first-child > span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ui-v2-border);
+  border-radius: 7px;
+  background: var(--ui-v2-surface-subtle);
+  color: var(--ui-v2-text-secondary);
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership > div:first-child > div,
+.ui-v2-business-administration-page .ui-v2-users66-ownership > div:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership strong {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership p,
+.ui-v2-business-administration-page .ui-v2-users66-ownership small {
+  margin: 0;
+  color: var(--ui-v2-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-ownership > div:last-child {
+  padding-left: 18px;
+  border-left: 1px solid var(--ui-v2-border);
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-stats article {
+  min-width: 0;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-directory {
+  min-width: 0;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-table {
+  width: 100%;
+  min-width: 1330px;
+  table-layout: fixed;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(1),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(1) { width: 220px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(2),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(2) { width: 135px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(3),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(3) { width: 105px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(4),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(4) { width: 245px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(5),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(5) { width: 225px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(6),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(6) { width: 170px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(7),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(7) { width: 120px; }
+.ui-v2-business-administration-page .ui-v2-users66-table th:nth-child(8),
+.ui-v2-business-administration-page .ui-v2-users66-table td:nth-child(8) { width: 44px; text-align: right; }
+
+.ui-v2-business-administration-page .ui-v2-users66-table tr[data-status="archived"] > td {
+  background: var(--ui-v2-surface-subtle);
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-table .ui-v2-ba3-user-identity {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-table .ui-v2-ba3-user-identity em {
+  overflow: hidden;
+  color: var(--ui-v2-text-muted);
+  font-size: 11.5px;
+  font-style: normal;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-username,
+.ui-v2-business-administration-page .ui-v2-users66-owner-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-username {
+  color: var(--ui-v2-text);
+  font-size: 12.5px;
+  font-weight: 680;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-owner-label {
+  margin-top: 3px;
+  color: var(--ui-v2-text-muted);
+  font-size: 11px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-credential {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-credential .ui-v2-status {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-drawer {
+  width: min(900px, calc(100vw - 28px));
+  max-width: 900px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-drawer .ui-v2-business-admin-editor-scroll > section {
+  padding: 16px 18px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-drawer .ui-v2-business-admin-editor-title {
+  margin-bottom: 12px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-credential-grid,
+.ui-v2-business-administration-page .ui-v2-users66-identity-grid {
+  gap: 12px 14px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-security-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-security-meta > span {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid var(--ui-v2-border);
+  background: var(--ui-v2-surface-subtle);
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-security-meta strong {
+  font-size: 11.5px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-security-meta small {
+  color: var(--ui-v2-text-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-product-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-product-grid article {
+  min-width: 0;
+  align-content: start;
+  padding: 11px;
+  border-radius: 6px;
+  background: var(--ui-v2-surface);
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-product-note {
+  display: block;
+  color: var(--ui-v2-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-lifecycle {
+  display: grid;
+  gap: 10px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-lifecycle-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-lifecycle > p {
+  margin: 0;
+  color: var(--ui-v2-text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.ui-v2-business-administration-page .ui-v2-users66-footer-note {
+  color: var(--ui-v2-text-muted);
+  font-size: 11.5px;
+}
+
+@media (max-width: 1040px) {
+  .ui-v2-business-administration-page .ui-v2-users66-ownership {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .ui-v2-business-administration-page .ui-v2-users66-ownership > div:last-child {
+    padding: 11px 0 0;
+    border-top: 1px solid var(--ui-v2-border);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .ui-v2-business-administration-page .ui-v2-users66-product-grid,
+  .ui-v2-business-administration-page .ui-v2-users66-security-meta {
+    grid-template-columns: 1fr;
+  }
+  .ui-v2-business-administration-page .ui-v2-users66-drawer {
+    width: min(100vw, 760px);
+    max-width: 100vw;
+  }
+  .ui-v2-business-administration-page .ui-v2-users66-footer-note {
+    display: none;
+  }
+}

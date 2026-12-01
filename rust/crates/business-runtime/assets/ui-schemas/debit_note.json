@@ -1,0 +1,76 @@
+{
+  "default": {
+    "document": "debit_note",
+    "version": "2.0.0",
+    "sections": [
+      {
+        "key": "document_info",
+        "title": "Document Information",
+        "fields": [
+          {
+            "name": "debit_note_number",
+            "type": "text",
+            "label": "Debit Note Number",
+            "required": true
+          },
+          {
+            "name": "debit_note_date",
+            "type": "date",
+            "label": "Debit Note Date",
+            "required": true
+          },
+          {
+            "name": "currency",
+            "type": "text",
+            "label": "Currency",
+            "required": true,
+            "default": "SAR"
+          }
+        ]
+      },
+      {
+        "key": "parties",
+        "title": "Parties",
+        "fields": [
+          {
+            "name": "issuer.name",
+            "type": "text",
+            "label": "Issuer Name",
+            "required": true
+          },
+          {
+            "name": "recipient.name",
+            "type": "text",
+            "label": "Recipient Name",
+            "required": true
+          }
+        ]
+      },
+      {
+        "key": "items",
+        "title": "Items",
+        "repeatable": true,
+        "fields": [
+          {
+            "name": "items[].description",
+            "type": "text",
+            "label": "Description",
+            "required": true
+          },
+          {
+            "name": "items[].quantity",
+            "type": "number",
+            "label": "Quantity",
+            "required": true
+          },
+          {
+            "name": "items[].unit_price",
+            "type": "number",
+            "label": "Unit Price",
+            "required": true
+          }
+        ]
+      }
+    ]
+  }
+}

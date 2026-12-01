@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")"
+
+case "${1:-}" in
+  deploy)
+    shift
+    exec bash scripts/deploy-production.sh "$@"
+    ;;
+  preflight)
+    shift
+    if [ "$#" -ne 0 ]; then
+      echo "Usage: sh manage preflight" >&2
+      exit 2
+    fi
+    exec python3 scripts/vps_preflight.py
+    ;;
+  *)
+    echo "Usage: sh manage {deploy [current-commit]|preflight}" >&2
+    exit 2
+    ;;
+esac

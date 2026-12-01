@@ -1,0 +1,458 @@
+{
+  "default": {
+    "title": "Receipt Voucher",
+    "description": "Enterprise-grade payment voucher for incoming payments with linked documents, allocation controls, tax/deduction support, approval workflow, and money-flow impact.",
+    "document": "receipt_voucher",
+    "version": "5.0.0",
+    "layout": "docgen_builder_shell",
+    "builder_layout": "left_form_right_preview",
+    "default_format": "pdf",
+    "default_currency": "SAR",
+    "experience": {
+      "recommended_renderer": "custom_page",
+      "custom_page_key": "receipt_voucher",
+      "route_hint": "/documents/new/receipt_voucher",
+      "preview_rail": true,
+      "validation_checklist": true,
+      "money_flow_impact": true
+    },
+    "workflow": {
+      "save_draft": true,
+      "validate": true,
+      "preview": true,
+      "issue": true,
+      "download_pdf": true,
+      "void": true
+    },
+    "sections": [
+      {
+        "key": "voucher_identity",
+        "title": "Voucher Identity",
+        "layout": "grid",
+        "default_open": true
+      },
+      {
+        "key": "business_branch",
+        "title": "Business / Branch",
+        "layout": "grid",
+        "default_open": true
+      },
+      {
+        "key": "payee",
+        "title": "Received From",
+        "layout": "grid",
+        "default_open": true
+      },
+      {
+        "key": "payment_purpose",
+        "title": "Payment Purpose",
+        "layout": "grid",
+        "default_open": true
+      },
+      {
+        "key": "linked_documents",
+        "title": "Linked Documents",
+        "layout": "allocation_table",
+        "default_open": true
+      },
+      {
+        "key": "payment_details",
+        "title": "Payment Details",
+        "layout": "grid",
+        "default_open": true
+      },
+      {
+        "key": "tax_deductions",
+        "title": "Tax / Deductions",
+        "layout": "grid",
+        "default_open": false,
+        "advanced": true
+      },
+      {
+        "key": "approval_workflow",
+        "title": "Approval Workflow",
+        "layout": "grid",
+        "default_open": false,
+        "advanced": true
+      },
+      {
+        "key": "attachments",
+        "title": "Attachments",
+        "layout": "files",
+        "default_open": false
+      },
+      {
+        "key": "notes_terms",
+        "title": "Notes / Terms",
+        "layout": "grid",
+        "default_open": false
+      }
+    ],
+    "fields": [
+      {
+        "name": "voucher_number",
+        "type": "text",
+        "label": "Voucher Number",
+        "section": "voucher_identity",
+        "required": true,
+        "placeholder": "RV-2026-0001"
+      },
+      {
+        "name": "voucher_date",
+        "type": "date",
+        "label": "Voucher Date",
+        "section": "voucher_identity",
+        "required": true
+      },
+      {
+        "name": "document_status",
+        "type": "select",
+        "label": "Document Status",
+        "section": "voucher_identity",
+        "default": "draft",
+        "options": [
+          "draft",
+          "pending_approval",
+          "approved",
+          "issued",
+          "void",
+          "cancelled"
+        ]
+      },
+      {
+        "name": "currency",
+        "type": "text",
+        "label": "Currency",
+        "section": "voucher_identity",
+        "default": "SAR",
+        "required": true
+      },
+      {
+        "name": "language",
+        "type": "select",
+        "label": "Language",
+        "section": "voucher_identity",
+        "default": "English",
+        "options": [
+          "English",
+          "Arabic",
+          "Bilingual"
+        ]
+      },
+      {
+        "name": "template",
+        "type": "select",
+        "label": "Template",
+        "section": "voucher_identity",
+        "default": "standard",
+        "options": [
+          "standard",
+          "compact",
+          "bilingual"
+        ]
+      },
+      {
+        "name": "business_account",
+        "type": "text",
+        "label": "Business Account",
+        "section": "business_branch"
+      },
+      {
+        "name": "branch",
+        "type": "text",
+        "label": "Branch",
+        "section": "business_branch"
+      },
+      {
+        "name": "prepared_by_name",
+        "type": "text",
+        "label": "Prepared By",
+        "section": "business_branch"
+      },
+      {
+        "name": "department",
+        "type": "text",
+        "label": "Department",
+        "section": "business_branch"
+      },
+      {
+        "name": "cost_center",
+        "type": "text",
+        "label": "Cost Center",
+        "section": "business_branch"
+      },
+      {
+        "name": "project_code",
+        "type": "text",
+        "label": "Project",
+        "section": "business_branch"
+      },
+      {
+        "name": "received_from.name",
+        "type": "text",
+        "label": "Received From",
+        "section": "payee",
+        "required": true
+      },
+      {
+        "name": "received_from.vat_number",
+        "type": "text",
+        "label": "VAT / Tax Number",
+        "section": "payee"
+      },
+      {
+        "name": "received_from.address",
+        "type": "textarea",
+        "label": "Address",
+        "section": "payee"
+      },
+      {
+        "name": "received_from.bank_account",
+        "type": "text",
+        "label": "Bank Account",
+        "section": "payee"
+      },
+      {
+        "name": "receipt_category",
+        "type": "select",
+        "label": "Receipt Category",
+        "section": "payment_purpose",
+        "options": [
+          "supplier_invoice",
+          "office_expense",
+          "salary",
+          "rent",
+          "tax_payment",
+          "customer_refund",
+          "advance",
+          "employee_reimbursement",
+          "loan_repayment",
+          "other"
+        ]
+      },
+      {
+        "name": "receipt_reason",
+        "type": "text",
+        "label": "Receipt Reason",
+        "section": "payment_purpose"
+      },
+      {
+        "name": "income_type",
+        "type": "text",
+        "label": "Income Type",
+        "section": "payment_purpose"
+      },
+      {
+        "name": "amount",
+        "type": "number",
+        "label": "Net Received Amount",
+        "section": "payment_details",
+        "required": true,
+        "min": 0.01,
+        "step": 0.01
+      },
+      {
+        "name": "payment_method",
+        "type": "select",
+        "label": "Payment Method",
+        "section": "payment_details",
+        "default": "bank_transfer",
+        "options": [
+          "cash",
+          "bank_transfer",
+          "cheque",
+          "card",
+          "online_gateway",
+          "wallet",
+          "other"
+        ]
+      },
+      {
+        "name": "bank_details.received_to_account",
+        "type": "text",
+        "label": "Received To Account",
+        "section": "payment_details"
+      },
+      {
+        "name": "bank_details.transfer_reference",
+        "type": "text",
+        "label": "Transfer Reference",
+        "section": "payment_details"
+      },
+      {
+        "name": "bank_details.beneficiary_name",
+        "type": "text",
+        "label": "Beneficiary Name",
+        "section": "payment_details"
+      },
+      {
+        "name": "bank_details.bank_name",
+        "type": "text",
+        "label": "Bank Name",
+        "section": "payment_details"
+      },
+      {
+        "name": "bank_details.cheque_number",
+        "type": "text",
+        "label": "Cheque Number",
+        "section": "payment_details"
+      },
+      {
+        "name": "gross_amount",
+        "type": "number",
+        "label": "Gross Amount",
+        "section": "tax_deductions",
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "name": "vat_amount",
+        "type": "number",
+        "label": "VAT Amount",
+        "section": "tax_deductions",
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "name": "withholding_tax",
+        "type": "number",
+        "label": "Withholding Tax",
+        "section": "tax_deductions",
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "name": "discount_amount",
+        "type": "number",
+        "label": "Discount / Deduction",
+        "section": "tax_deductions",
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "name": "bank_charges",
+        "type": "number",
+        "label": "Bank Charges",
+        "section": "tax_deductions",
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "name": "approval.prepared_by",
+        "type": "text",
+        "label": "Prepared By",
+        "section": "approval_workflow"
+      },
+      {
+        "name": "approval.reviewed_by",
+        "type": "text",
+        "label": "Reviewed By",
+        "section": "approval_workflow"
+      },
+      {
+        "name": "approval.approved_by",
+        "type": "text",
+        "label": "Approved By",
+        "section": "approval_workflow"
+      },
+      {
+        "name": "approval.paid_by",
+        "type": "text",
+        "label": "Paid By",
+        "section": "approval_workflow"
+      },
+      {
+        "name": "approval.received_by",
+        "type": "text",
+        "label": "Received By",
+        "section": "approval_workflow"
+      },
+      {
+        "name": "approval.approval_status",
+        "type": "select",
+        "label": "Approval Status",
+        "section": "approval_workflow",
+        "options": [
+          "not_required",
+          "pending",
+          "approved",
+          "rejected"
+        ]
+      },
+      {
+        "name": "notes_detail.description",
+        "type": "textarea",
+        "label": "Description",
+        "section": "notes_terms"
+      },
+      {
+        "name": "notes_detail.internal",
+        "type": "textarea",
+        "label": "Internal Notes",
+        "section": "notes_terms"
+      },
+      {
+        "name": "notes_detail.payer_visible",
+        "type": "textarea",
+        "label": "Received From-visible Notes",
+        "section": "notes_terms"
+      },
+      {
+        "name": "notes_detail.terms",
+        "type": "textarea",
+        "label": "Terms",
+        "section": "notes_terms"
+      }
+    ],
+    "arrays": [
+      {
+        "type": "array",
+        "name": "allocations",
+        "label": "Linked Documents / Allocations",
+        "section": "linked_documents",
+        "allow_add_remove": true,
+        "allow_reorder": true,
+        "item": {
+          "fields": [
+            {
+              "name": "reference_number",
+              "label": "Reference #",
+              "type": "text"
+            },
+            {
+              "name": "invoice_total",
+              "label": "Invoice Total",
+              "type": "number"
+            },
+            {
+              "name": "already_paid",
+              "label": "Already Paid",
+              "type": "number"
+            },
+            {
+              "name": "amount",
+              "label": "This Receipt",
+              "type": "number",
+              "required": true,
+              "min": 0.01,
+              "step": 0.01
+            },
+            {
+              "name": "outstanding_after_payment",
+              "label": "Remaining",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    ],
+    "actions": {
+      "save_draft": true,
+      "validate": true,
+      "preview_pdf": true,
+      "issue": true,
+      "download_pdf": true,
+      "void": true
+    }
+  }
+}
