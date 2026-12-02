@@ -1,9 +1,9 @@
 # Deploy CS Fatoora on the VPS
 
-CS Fatoora runs in its own Docker Compose project. Cloudflare Tunnel sends
-public HTTPS traffic to the frontend over a dedicated Docker network. The app
-uses PostgreSQL, NATS JetStream, a Django control plane, and Rust services. The
-only host port is the optional Django admin listener on `127.0.0.1:18084`.
+CS Fatoora runs in its own Docker Compose project at `/srv/apps/fatoora`. The
+Cloudflare connector runs on the VPS host network and reaches the frontend at
+`127.0.0.1:8088`. Django admin is available through SSH forwarding to
+`127.0.0.1:18084`. Both ports are bound to loopback.
 
 ## 1. Prepare the host and checkout
 
@@ -22,7 +22,7 @@ directory. Replace `deploy` with the UID 1000 account on your VPS.
 ```bash
 sudo apt-get update
 sudo apt-get install -y git python3 openssl age curl
-sudo install -d -o deploy -g "$(id -gn deploy)" -m 750 /srv/apps/cs-fatoora
+sudo install -d -o deploy -g "$(id -gn deploy)" -m 750 /srv/apps/fatoora
 ```
 
 In the deployment account, use a read-only GitHub deploy key if the repository
@@ -30,15 +30,15 @@ requires authentication. Clone once or pull in the existing checkout.
 
 ```bash
 # First clone only
-git clone --branch main --single-branch git@github.com:webXazim/fatoora.git /srv/apps/cs-fatoora/current
+git clone --branch main --single-branch git@github.com:webXazim/fatoora.git /srv/apps/fatoora
 
-cd /srv/apps/cs-fatoora/current
+cd /srv/apps/fatoora
 git pull --ff-only origin main
 git status --short
 id -u
 docker compose version
 docker info --format '{{.ServerVersion}}'
-install -d -m 700 ../temp
+install -d -m 700 temp
 ```
 
 The production deployment requires a clean Git checkout. The private
@@ -54,22 +54,40 @@ From the Windows development machine, substitute your VPS hostname and deploy
 account in the `scp` destination. Adjust the ZIP path if yours is stored elsewhere.
 
 ```powershell
-scp E:/crescentsphere/temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/cs-fatoora/temp/
+scp E:/crescentsphere/temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/fatoora/temp/
 ```
 
-On the VPS, from `/srv/apps/cs-fatoora/current`, verify the staged ZIP.
+On the VPS, from `/srv/apps/fatoora`, verify the staged ZIP.
 
 ```bash
 printf '%s  %s\n' \
   '91d079b4a6c21c8ed7fb6ec434227409537119cae8b74de34dc150f91793d1f6' \
-  '../temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip' | sha256sum --check -
+  'temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip' | sha256sum --check -
 ```
 
-## 3. Generate .env.production and add private inputs
+## 3. Save the Cloudflare route and tunnel token
 
-Create a remotely managed Cloudflare Tunnel for the Fatoora hostname and set
-its origin service URL to `http://frontend:8080`. Keep the raw tunnel token
-ready for the hidden prompt.
+Add the published application route to your Cloudflare Tunnel. Set the
+subdomain to `fatoora`, choose `crescentsphere.com`, leave Path empty, and set
+the service URL to `http://localhost:8088`. Save the route and copy the raw
+token for that tunnel. [Cloudflare routes](https://developers.cloudflare.com/cloudflare-one/networks/routes/add-routes/)
+
+On the VPS, create or edit the Git-ignored `.env` with a private file mode.
+
+```bash
+cd /srv/apps/fatoora
+(umask 077; touch .env)
+chmod 600 .env
+nano .env
+```
+
+```dotenv
+CLOUDFLARE_TUNNEL_TOKEN=PASTE_RAW_TUNNEL_TOKEN_HERE
+```
+
+Update this key and rerun `sh manage deploy` when the tunnel token rotates.
+Deploy copies it to the private file mounted by the connector and recreates
+the connector with that token.
 
 On a secure workstation, generate an `age` identity for encrypted backups.
 Store the private file securely off the VPS and copy the printed public
@@ -81,43 +99,29 @@ age-keygen -o cs-fatoora-backup.agekey
 age-keygen -y cs-fatoora-backup.agekey
 ```
 
-On the VPS, run setup and enter your actual Cloudflare hostname when prompted
-by the shell command below.
+## 4. Deploy and verify
+
+Run the same command on first deployment and each update.
 
 ```bash
-cd /srv/apps/cs-fatoora/current
-read -r -p 'Fatoora hostname (without https://): ' FATOORA_DOMAIN
-sh manage setup --domain "$FATOORA_DOMAIN"
-sh manage preflight --config-only
+sh manage deploy
 ```
 
-Setup generates Django, database, MFA, delivery and ZATCA encryption keys and
-an RS256 JWT keypair. It writes `.env.production` with mode 600 and prompts for
-the following inputs.
+The first run generates Django, database, MFA, delivery and ZATCA encryption
+keys and an RS256 JWT keypair. It writes `.env.production` with mode 600 and
+prompts for missing inputs.
 
 - CS Mailer production sending key and a verified From address
 - Public `age` backup recipient
 - Bank transfer instructions for the default invoice payment workflow
-- Raw Cloudflare Tunnel token
 - A new ZATCA SoftHSM user PIN that you can re-enter during token initialization
 
-Keep the SoftHSM user PIN in secure custody alongside your recovery materials.
-Setup stores it in the private, Git-ignored `secrets/zatca-pkcs11-pin` file.
-The tunnel token goes in `secrets/cloudflare-tunnel-token`. If you skip an
-input, rerun setup after you have it. Existing keys and token files are reused.
-After editing deployment settings in `.env.production`, rerun preflight.
-
-## 4. Deploy and verify
-
-On a fresh deployment with Phase 2 enabled, initialize its signing token once.
-
-```bash
-sh manage deploy --initialize-signing
-```
-
-The token initializer prompts for a separate security officer PIN and the same
-user PIN you supplied in setup. Keep both in secure custody. If you already
-initialized the token and are resuming a deployment, run `sh manage deploy`.
+You can also provide `CS_MAILER_API_KEY`, `DEFAULT_FROM_EMAIL`,
+`BACKUP_AGE_RECIPIENT`, and `BILLING_BANK_TRANSFER_INSTRUCTIONS` in `.env`.
+Deploy applies these when present. Use `.env.production` for other production
+settings. The first signing initialization prompts for a separate security
+officer PIN and the same user PIN. Keep both in secure custody. Later deploys
+verify the existing signing token and preserve the application keys.
 
 Deploy builds the four application images, runs preflight and an isolated
 PostgreSQL migration rehearsal against the candidate, promotes the validated
@@ -125,9 +129,9 @@ images, then migrates and starts the application. It checks the running image
 IDs and public HTTPS readiness.
 
 ```bash
-sh manage preflight
 docker compose --env-file .env.production -f docker-compose.vps.yml ps
-curl -fsS "https://${FATOORA_DOMAIN}/readyz"
+curl -fsS -H 'Host: fatoora.crescentsphere.com' http://localhost:8088/readyz
+curl -fsS https://fatoora.crescentsphere.com/readyz
 ```
 
 If a service needs investigation, inspect the specific service logs.
@@ -158,14 +162,14 @@ After a successful restore rehearsal, install the daily backup and five-minute
 health timers on the production VPS.
 
 ```bash
-sudo DOCGEN_APP_DIR=/srv/apps/cs-fatoora/current bash scripts/install-ops-timers.sh
+sudo DOCGEN_APP_DIR=/srv/apps/fatoora bash scripts/install-ops-timers.sh
 ```
 
 For regular releases, pull and redeploy from the same checkout. The deploy
 script backs up an existing deployment before migrations.
 
 ```bash
-cd /srv/apps/cs-fatoora/current
+cd /srv/apps/fatoora
 git pull --ff-only origin main
 sh manage deploy
 ```

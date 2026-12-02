@@ -781,8 +781,9 @@ services:
 
   frontend:
     image: cs-fatoora-frontend:production
-    # Admin is reachable only from the VPS loopback interface over SSH.
+    # Publish the tunnel origin and SSH-only admin on the VPS loopback interface.
     ports:
+      - "127.0.0.1:8088:8080"
       - "127.0.0.1:18084:8082"
     restart: unless-stopped
     init: true
@@ -798,7 +799,6 @@ services:
     expose:
       - "8080"
     networks:
-      - edge
       - app
     depends_on:
       web:
@@ -828,6 +828,8 @@ services:
     user: "${DOCGEN_HOST_UID:-1000}:${DOCGEN_HOST_GID:-1000}"
     command:
       - tunnel
+      - --metrics
+      - 127.0.0.1:0
       - run
       - --token-file
       - /run/secrets/cloudflare_tunnel_token
@@ -842,8 +844,8 @@ services:
       - ALL
     secrets:
       - cloudflare_tunnel_token
-    networks:
-      - edge
+    # The Cloudflare route points at the VPS's localhost:8088.
+    network_mode: host
     depends_on:
       frontend:
         condition: service_healthy
@@ -865,7 +867,6 @@ volumes:
   private_media:
 
 networks:
-  edge:
   app:
   data:
     internal: true

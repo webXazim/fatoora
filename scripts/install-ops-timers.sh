@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Run as root: sudo bash scripts/install-ops-timers.sh" >&2; exit 1; }
-app_dir="${DOCGEN_APP_DIR:-/srv/apps/cs-fatoora/current}"
+app_dir="${DOCGEN_APP_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 [[ -d "$app_dir" ]] || { echo "Application directory not found: $app_dir" >&2; exit 1; }
 cat >/etc/systemd/system/cs-fatoora-health-audit.service <<EOF
 [Unit]

@@ -1,6 +1,8 @@
 from pathlib import Path
 import re
 import runpy
+import stat
+import sys
 import yaml
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -189,6 +191,59 @@ def test_configure_vps_replaces_duplicate_environment_keys_with_one_current_valu
     namespace['set_value'](lines, 'DOCGEN_HOST_UID', '2000')
     assert [line for line in lines if line.startswith('DOCGEN_HOST_UID=')] == ['DOCGEN_HOST_UID=2000']
     assert namespace['parse_values'](lines)['DOCGEN_HOST_UID'] == '2000'
+
+
+def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_keys(tmp_path, monkeypatch, capsys):
+    setup = runpy.run_path(str(ROOT / "scripts/configure-vps.py"))["main"]
+    monkeypatch.setitem(setup.__globals__, "generate_jwt_keypair", lambda: ("test-private", "test-public"))
+    env_path = tmp_path / ".env.production"
+    input_path = tmp_path / ".env"
+    token_path = tmp_path / "secrets" / "cloudflare-tunnel-token"
+    token_path.parent.mkdir()
+    (token_path.parent / "zatca-pkcs11-pin").write_text("fixturePIN\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["configure-vps", "--non-interactive", "--env-file", str(env_path)])
+    inputs = (
+        "CS_MAILER_API_KEY=cs_live_synthetic\n"
+        "DEFAULT_FROM_EMAIL='CS Fatoora <deploy@fatoora.invalid>'\n"
+        "BACKUP_AGE_RECIPIENT=age1synthetic\n"
+        "BILLING_BANK_TRANSFER_INSTRUCTIONS=Test bank instructions\n"
+    )
+    input_path.write_text(inputs + "CLOUDFLARE_TUNNEL_TOKEN=fixtureOriginalToken\n", encoding="utf-8")
+    assert setup() == 0
+    generated = env_path.read_bytes()
+    assert b"APP_DOMAIN=fatoora.crescentsphere.com" in generated
+    assert b"fixtureOriginalToken" not in generated
+    assert token_path.read_text(encoding="utf-8") == "fixtureOriginalToken\n"
+
+    input_path.write_text(inputs + "CLOUDFLARE_TUNNEL_TOKEN='fixtureRotatedToken'\n", encoding="utf-8")
+    assert setup() == 0
+    assert env_path.read_bytes() == generated
+    assert token_path.read_text(encoding="utf-8") == "fixtureRotatedToken\n"
+    assert "fixtureRotatedToken" not in capsys.readouterr().out
+
+    if sys.platform != "win32":
+        for secret_file in (input_path, env_path, token_path):
+            assert stat.S_IMODE(secret_file.stat().st_mode) == 0o600
+
+    input_path.write_text(inputs, encoding="utf-8")
+    assert setup() == 0
+    assert token_path.read_text(encoding="utf-8") == "fixtureRotatedToken\n"
+
+
+def test_vps_tunnel_origin_is_loopback_only_and_admin_keeps_its_own_listener():
+    compose = yaml.safe_load(read("docker-compose.vps.yml"))["services"]
+    assert compose["frontend"]["ports"] == ["127.0.0.1:8088:8080", "127.0.0.1:18084:8082"]
+    assert {name for name, service in compose.items() if service.get("ports")} == {"frontend"}
+    assert {name for name, service in compose.items() if service.get("network_mode") == "host"} == {"cloudflared"}
+    assert "127.0.0.1:0" in compose["cloudflared"]["command"]
+    validate = runpy.run_path(str(ROOT / "scripts/vps_preflight.py"))["valid_frontend_ports"]
+    local = {"host_ip": "127.0.0.1", "published": "8088", "target": 8080}
+    admin = {"host_ip": "127.0.0.1", "published": "18084", "target": 8082}
+    assert validate([local, admin])
+    assert not validate([admin])
+    assert not validate([local, {**admin, "target": 8080}])
+    assert not validate([{**local, "host_ip": "0.0.0.0"}, admin])
+    assert not validate([local, local])
 
 
 def test_vps_identity_uses_original_deploy_account_when_invoked_through_sudo(monkeypatch):

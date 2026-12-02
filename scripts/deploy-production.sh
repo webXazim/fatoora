@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-usage="Usage: sh manage deploy [--initialize-signing] [current-commit]"
+usage="Usage: sh manage deploy [current-commit]"
 requested_commit=""
 initialize_signing=0
 while [[ $# -gt 0 ]]; do
@@ -41,20 +41,6 @@ command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required." >&2; exit 1; }
 
 env_file=".env.production"
-[[ -f "$env_file" ]] || { echo "Missing $env_file. Run sh manage setup --domain HOSTNAME." >&2; exit 1; }
-if [[ "$initialize_signing" -eq 1 ]]; then
-  [[ -t 0 && -t 1 ]] || { echo "Signing initialization requires an interactive terminal." >&2; exit 2; }
-  PYTHONPATH=scripts python3 - "$env_file" <<'PY'
-from pathlib import Path
-import sys
-
-from vps_preflight import load_env
-
-phase2 = load_env(Path(sys.argv[1])).get("ZATCA_PHASE2_ENABLED", "true").lower()
-if phase2 not in {"1", "true", "yes", "on"}:
-    raise SystemExit("Signing initialization requires ZATCA_PHASE2_ENABLED=true.")
-PY
-fi
 
 current_commit="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
 [[ "$current_commit" =~ ^[0-9a-fA-F]{12}$ ]] || { echo "Unable to resolve the current Git commit." >&2; exit 1; }
@@ -80,14 +66,34 @@ fi
 # The build script also enforces this, but fail here with a cheap/clear message.
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "Refusing to deploy a dirty production checkout. Commit/stash source changes first." >&2
-  echo ".env.production is gitignored and may be changed independently." >&2
+  echo ".env and .env.production are Git-ignored and may be changed independently." >&2
   exit 1
 fi
 
 release_commit="$current_commit"
-# Initialize a newly introduced auth key before any Compose interpolation or
-# environment fingerprint. Keep the existing key on every subsequent release.
-python3 scripts/configure-vps.py --env-file "$env_file" --auth-only
+docker info --format '{{.ServerVersion}}' >/dev/null
+if [[ ! -f "$env_file" ]] && docker volume inspect cs-fatoora_postgres_data >/dev/null 2>&1; then
+  echo "The existing PostgreSQL volume needs its original $env_file. Restore it from the encrypted backup before deploying." >&2
+  exit 1
+fi
+# Set up or refresh the runtime configuration before Compose reads it.
+python3 scripts/configure-vps.py --env-file "$env_file"
+ensure_signing="$(PYTHONPATH=scripts python3 - "$env_file" <<'PY'
+from pathlib import Path
+import sys
+
+from vps_preflight import load_env
+
+env = load_env(Path(sys.argv[1]))
+phase2 = env.get("ZATCA_PHASE2_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+software = Path(env.get("RUST_ZATCA_PKCS11_LIBRARY", "libsofthsm2.so")).name == "libsofthsm2.so"
+print("yes" if phase2 and software else "no")
+PY
+)"
+if [[ "$initialize_signing" -eq 1 && "$ensure_signing" != yes ]]; then
+  echo "Signing initialization requires Phase 2 with the SoftHSM module." >&2
+  exit 2
+fi
 initial_env_sha="$(sha256sum "$env_file" | awk '{print $1}')"
 
 echo "==> Production release ${release_commit}"
@@ -140,9 +146,11 @@ for release, production in pairs:
     print(f"promotion verified: {production} -> {production_id}")
 PY
 
-if [[ "$initialize_signing" -eq 1 ]]; then
-  echo "==> One-time ZATCA signing token initialization"
-  docker compose --env-file "$env_file" -f docker-compose.vps.yml run --rm --no-deps \
+if [[ "$ensure_signing" == yes ]]; then
+  echo "==> Verify or initialize the ZATCA signing token"
+  tty_args=()
+  if [[ ! -t 0 || ! -t 1 ]]; then tty_args=(-T); fi
+  docker compose --env-file "$env_file" -f docker-compose.vps.yml run --rm --no-deps "${tty_args[@]}" \
     --entrypoint /usr/local/bin/docs-zatca-init-token rust-worker-zatca-orchestrator
 fi
 

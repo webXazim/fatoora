@@ -98,18 +98,17 @@ def parse_positive_int(env: dict[str, str], key: str, default: int, failures: li
     return value
 
 
-def is_ssh_admin_port(service_name: str, ports: list[dict[str, object]]) -> bool:
-    """The frontend's SSH-only admin listener is the sole permitted host binding."""
-    if service_name != "frontend" or len(ports) != 1:
-        return False
-    port = ports[0]
-    return (
-        isinstance(port, dict)
-        and port.get("host_ip") == "127.0.0.1"
-        and str(port.get("published")) == "18084"
-        and str(port.get("target")) == "8082"
-        and port.get("protocol", "tcp") == "tcp"
-    )
+FRONTEND_ORIGIN_PORT = ("8088", "8080")
+FRONTEND_ADMIN_PORT = ("18084", "8082")
+
+
+def valid_frontend_ports(ports: list[dict[str, object]]) -> bool:
+    bindings = set()
+    for port in ports:
+        if not isinstance(port, dict) or port.get("host_ip") != "127.0.0.1" or port.get("protocol", "tcp") != "tcp":
+            return False
+        bindings.add((str(port.get("published")), str(port.get("target"))))
+    return bindings in ({FRONTEND_ORIGIN_PORT}, {FRONTEND_ORIGIN_PORT, FRONTEND_ADMIN_PORT}) and len(bindings) == len(ports)
 
 
 def main() -> int:
@@ -613,16 +612,17 @@ def main() -> int:
         else:
             try:
                 config = json.loads(result.stdout)
-                public_services = [
-                    name
-                    for name, service in config.get("services", {}).items()
-                    if service.get("ports") and not is_ssh_admin_port(name, service["ports"])
-                ]
+                services = config.get("services", {})
+                public_services = [name for name, service in services.items() if name != "frontend" and service.get("ports")]
                 if public_services:
                     failures.append(
                         "VPS services must not publish host ports: " + ", ".join(sorted(public_services))
                     )
-                services = config.get("services", {})
+                if not valid_frontend_ports(services.get("frontend", {}).get("ports", [])):
+                    failures.append("Frontend must bind 8088 to 8080 on IPv4 loopback, with only the optional SSH admin port in addition")
+                host_network_services = {name for name, service in services.items() if service.get("network_mode") == "host"}
+                if host_network_services != {"cloudflared"}:
+                    failures.append("Only cloudflared must use the VPS host network for the localhost tunnel origin")
                 for required_service in ("nats", "rust-api", "rust-dispatcher", "rust-worker", "rust-worker-delivery", "rust-worker-renderer"):
                     if required_service not in services:
                         failures.append(f"Docker Compose is missing required runtime service: {required_service}")

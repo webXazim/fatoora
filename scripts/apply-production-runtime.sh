@@ -355,6 +355,15 @@ PY
     python3 - "$domain" <<'PY_PUBLIC'
 import json, sys, time, urllib.request
 host=sys.argv[1]
+local_req=urllib.request.Request("http://127.0.0.1:8088/readyz", headers={"Host":host})
+try:
+    local=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with local.open(local_req, timeout=8) as res:
+        if res.status != 200 or json.load(res).get("status") != "ok":
+            raise ValueError("unexpected readiness response")
+except (OSError, ValueError) as exc:
+    raise SystemExit(f"Cloudflare origin readiness failed on localhost:8088: {exc}") from exc
+print("Cloudflare origin readiness passed on localhost:8088")
 url=f"https://{host}/readyz?deploy={int(time.time())}"
 last=None
 for _ in range(12):
@@ -381,7 +390,7 @@ for _ in range(12):
         last=exc
     time.sleep(5)
 else:
-    raise SystemExit(f"Public HTTPS readiness failed after 60 seconds: {last}")
+    raise SystemExit(f"Public HTTPS readiness failed for {host}: {last}. Check the Cloudflare route points to http://localhost:8088 and uses the tunnel token in .env.")
 PY_PUBLIC
     "${compose[@]}" ps
     deployment_env_sha="$(sha256sum "$env_file" | awk '{print $1}')"

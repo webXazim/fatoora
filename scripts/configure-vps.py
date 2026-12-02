@@ -13,6 +13,7 @@ import runpy
 import secrets
 import stat
 import subprocess
+import sys
 from tempfile import NamedTemporaryFile
 # Release gates also load this script via runpy from outside scripts/.
 ensure_auth_mfa_key = runpy.run_path(
@@ -23,6 +24,7 @@ ensure_auth_mfa_key = runpy.run_path(
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENV = ROOT / ".env.production"
 EXAMPLE_ENV = ROOT / ".env.production.example"
+DEFAULT_DOMAIN = "fatoora.crescentsphere.com"
 TRUE_VALUES = {"1", "true", "yes", "on"}
 
 
@@ -116,7 +118,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Generate safe local secrets and configure CS Fatoora for its VPS domain."
     )
-    parser.add_argument("--domain", help="Public hostname without https:// or a path; required for full configuration")
+    parser.add_argument("--domain", help=f"Public hostname, defaulting to the current deployment or {DEFAULT_DOMAIN}")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--auth-only", action="store_true", help="Initialize only a missing MFA key; preserve existing keys and all other settings.")
     mode.add_argument("--check-auth", action="store_true", help="Validate the existing MFA key without changing the environment file.")
@@ -146,11 +148,6 @@ def main() -> int:
             return ensure_auth_mfa_key(env_path, check_only=args.check_auth)
         except ValueError as error:
             parser.error(str(error))
-    if not args.domain:
-        parser.error("--domain is required for full configuration")
-    domain = args.domain.strip().lower().rstrip(".")
-    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", domain):
-        parser.error("--domain must be a hostname without a scheme, port, or path")
     if args.cloudflared_version is not None:
         tag = args.cloudflared_version
         if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", tag) or tag.lower() == "latest":
@@ -158,6 +155,16 @@ def main() -> int:
 
     env_path = args.env_file.resolve()
     token_path = args.token_file or env_path.parent / "secrets/cloudflare-tunnel-token"
+    input_path = env_path.with_name(".env")
+    if input_path == env_path:
+        parser.error("Use .env for deploy inputs and .env.production for generated runtime configuration.")
+    inputs = {}
+    if input_path.is_symlink():
+        parser.error(".env must be a regular deployment input file.")
+    if input_path.is_file():
+        input_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+        inputs = parse_values(load_lines(input_path))
+    interactive = not args.non_interactive and sys.stdin.isatty() and sys.stderr.isatty()
     if env_path.exists():
         lines = load_lines(env_path)
         # Upgrade-safe merge: carry forward every key introduced by the final
@@ -174,6 +181,11 @@ def main() -> int:
         lines = load_lines(EXAMPLE_ENV)
 
     current = parse_values(lines)
+    current_domain = current.get("APP_DOMAIN", "")
+    domain = args.domain or (DEFAULT_DOMAIN if unresolved(current_domain) else current_domain)
+    domain = domain.strip().lower().rstrip(".")
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", domain):
+        parser.error("--domain must be a hostname without a scheme, port, or path")
     public_url = f"https://{domain}"
     deploy_uid, deploy_gid = deployment_account_ids()
     admin_origin = (
@@ -251,27 +263,30 @@ def main() -> int:
             ("BILLING_PAYPAL_CLIENT_ID", "PayPal live REST app client ID", True),
             ("BILLING_PAYPAL_CLIENT_SECRET", "PayPal live REST app client secret", True),
         ])
-    if not args.non_interactive:
-        for key, label, secret in external_prompts:
-            if unresolved(values.get(key, "")):
-                answer = prompt_secret(label) if secret else prompt_text(label)
-                if answer:
-                    set_value(lines, key, dotenv_literal(answer))
-                    values[key] = answer
+    for key, label, secret in external_prompts:
+        answer = inputs.get(key, "")
+        if not answer and interactive and unresolved(values.get(key, "")):
+            answer = prompt_secret(label) if secret else prompt_text(label)
+        if answer:
+            set_value(lines, key, dotenv_literal(answer))
 
-    write_private(env_path, "\n".join(lines) + "\n")
-
-    token_configured = token_path.is_file() and bool(token_path.read_text(encoding="utf-8").strip())
-    if token_configured:
-        token_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
-    if not token_configured and not args.non_interactive:
+    if token_path.is_symlink() or (token_path.exists() and not token_path.is_file()):
+        parser.error("The Cloudflare tunnel secret must be a regular file.")
+    previous_token = token_path.read_text(encoding="utf-8").strip() if token_path.is_file() else ""
+    token = inputs.get("CLOUDFLARE_TUNNEL_TOKEN", "")
+    if not token and not previous_token and interactive:
         token = prompt_secret("Cloudflare Tunnel token")
-        if token:
-            if any(character.isspace() for character in token) or "--token" in token:
-                print("Cloudflare token was not saved: paste only the raw token, not the Docker command.")
-            else:
-                write_private(token_path, token + "\n")
-                token_configured = True
+    if token and (unresolved(token) or any(character.isspace() for character in token) or "--token" in token):
+        parser.error("CLOUDFLARE_TUNNEL_TOKEN must contain only the raw token from Cloudflare.")
+    contents = "\n".join(lines) + "\n"
+    if not env_path.is_file() or env_path.read_text(encoding="utf-8") != contents:
+        write_private(env_path, contents)
+    else:
+        env_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    if token and token != previous_token:
+        write_private(token_path, token + "\n")
+    elif previous_token:
+        token_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
     final = parse_values(lines)
     remaining = [key for key, _, _ in external_prompts if unresolved(final.get(key, ""))]
@@ -283,11 +298,11 @@ def main() -> int:
     if not final.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
         if "BACKUP_AGE_RECIPIENT" not in remaining:
             remaining.append("BACKUP_AGE_RECIPIENT (must begin with age1)")
-    if not token_configured:
-        remaining.append(str(token_path))
+    if not token and not previous_token:
+        remaining.append("CLOUDFLARE_TUNNEL_TOKEN in .env")
     if final.get("ZATCA_PHASE2_ENABLED", "true").strip().lower() in TRUE_VALUES:
         pin_path = env_path.parent / final.get("ZATCA_PKCS11_PIN_HOST_PATH", "./secrets/zatca-pkcs11-pin")
-        if not pin_path.exists() and not pin_path.is_symlink() and not args.non_interactive:
+        if not pin_path.exists() and not pin_path.is_symlink() and interactive:
             if getattr(os, "getuid", lambda: 1000)() != 1000:
                 print("Run signing PIN setup as the deployment account with UID 1000.")
             else:
@@ -308,7 +323,7 @@ def main() -> int:
             print(f"  - {item}")
         return 2
 
-    print("\nAll configuration inputs are present. Run: sh manage preflight --config-only")
+    print("All required configuration inputs are present.")
     return 0
 
 

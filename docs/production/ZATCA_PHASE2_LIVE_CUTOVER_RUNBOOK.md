@@ -102,8 +102,8 @@ Git. From the Windows build machine, after confirming the local ZIP hash:
 
 ```powershell
 (Get-FileHash -Algorithm SHA256 ..\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip).Hash.ToLowerInvariant()
-ssh deploy@VPS 'install -d -m 700 /srv/apps/cs-fatoora/temp'
-scp ..\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/cs-fatoora/temp/
+ssh deploy@VPS 'install -d -m 700 /srv/apps/fatoora/temp'
+scp ..\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/fatoora/temp/
 ```
 
 The hash must be
@@ -112,8 +112,8 @@ Use the actual deploy account and host in place of `deploy@VPS`. On the VPS,
 after pulling the code containing `scripts/install_zatca_sdk.py`:
 
 ```bash
-cd /srv/apps/cs-fatoora/current
-sha256sum ../temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip
+cd /srv/apps/fatoora
+sha256sum temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip
 bash scripts/build-vps-images.sh
 ```
 
