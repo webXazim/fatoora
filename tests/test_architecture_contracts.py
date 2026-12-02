@@ -100,7 +100,9 @@ def test_native_rust_phase1_and_renderer_exist():
     renderer = read("rust/crates/renderer/src/lib.rs")
     assert "phase1_qr" in phase1
     assert "zatca_zatcadocumentrecord" in phase1
-    assert writes.count("sync_phase1_record(&mut tx") >= 2
+    assert "status='issued', is_locked=TRUE" in writes
+    assert "sync_phase1_record(&mut tx" in writes
+    assert "phase1_frozen" in read("rust/crates/generation/src/lib.rs")
     assert "printpdf" in read("rust/crates/renderer/Cargo.toml")
     assert "docx" in renderer.lower()
 

@@ -27,7 +27,7 @@ fn nonnegative(value: Option<Decimal>) -> bool {
     value.is_some_and(|v| v >= Decimal::ZERO)
 }
 
-pub(super) fn validate(source: &RenderSource) -> Result<(), RenderError> {
+pub(super) fn validate(source: &RenderSource, preview_only: bool) -> Result<(), RenderError> {
     // Retained Phase 2 and universal schema validation own their output lanes.
     if source.document_mode != "general"
         || !matches!(
@@ -46,13 +46,13 @@ pub(super) fn validate(source: &RenderSource) -> Result<(), RenderError> {
     {
         return Ok(());
     }
-    error(source).map_or(Ok(()), |message| Err(RenderError::Invalid(message)))
+    error(source, preview_only).map_or(Ok(()), |message| Err(RenderError::Invalid(message)))
 }
-fn error(source: &RenderSource) -> Option<String> {
+fn error(source: &RenderSource, preview_only: bool) -> Option<String> {
     let kind = source.definition_code.as_str();
     let p = &source.input_payload;
     let fail = |message: &str| Some(message.to_owned());
-    if source.document_number.trim().is_empty() {
+    if source.document_number.trim().is_empty() && !(preview_only && is_tax_document_family(kind)) {
         return fail("Save the document to assign its number before creating output.");
     }
     let Some(issue) = source.issue_date else {
@@ -71,7 +71,7 @@ fn error(source: &RenderSource) -> Option<String> {
     } else {
         source.buyer_name.as_deref()
     };
-    if name.is_none_or(|value| value.trim().is_empty()) {
+    if source.invoice_profile.as_deref() != Some("simplified") && name.is_none_or(|value| value.trim().is_empty()) {
         return fail(if supplier {
             "Select a supplier / payee before creating output."
         } else {
@@ -106,7 +106,8 @@ fn error(source: &RenderSource) -> Option<String> {
         return fail("Enter the requested delivery date.");
     }
     if matches!(kind, "credit_note" | "debit_note")
-        && (text(p, "original_invoice").is_empty() || text(p, "reason_code").is_empty())
+        && ([ "original_invoice", "reference_invoice_number", "previous_invoice_number", "reference_document_number"].iter().all(|key| text(p, key).is_empty())
+            || ["reason_code", "reason", "note_reason", "correction_reason"].iter().all(|key| text(p, key).is_empty()))
     {
         return fail("Add the original invoice reference and adjustment reason.");
     }
@@ -305,11 +306,11 @@ mod tests {
         s.definition_code = "quotation".into();
         s.input_payload["subject"] = json!("Materials supply");
         s.input_payload["valid_until"] = json!("2026-10-29");
-        assert!(validate(&s).is_ok());
+        assert!(validate(&s, false).is_ok());
         s.input_payload["items"][0]["quantity"] = json!(-1);
-        assert!(validate(&s).is_err());
+        assert!(validate(&s, false).is_err());
         s.document_mode = "zatca".into();
-        assert!(validate(&s).is_ok());
+        assert!(validate(&s, false).is_ok());
     }
     #[test]
     fn reconciled_receipts_and_on_account() {
@@ -317,28 +318,28 @@ mod tests {
         s.definition_code = "receipt_voucher".into();
         s.total_amount = Decimal::from(100);
         s.input_payload = json!({"amount":100,"payment_instrument":{"method":"cash","cashAccount":"Cash","cashDesk":"Office"},"allocations":[{"reference":"INV-1","amount":100,"outstanding":100}]});
-        assert!(validate(&s).is_ok());
+        assert!(validate(&s, false).is_ok());
         s.input_payload["allocations"][0]["amount"] = json!(90);
-        assert!(validate(&s).is_err());
+        assert!(validate(&s, false).is_err());
         s.input_payload["allocation_mode"] = json!("on-account");
-        assert!(validate(&s).is_ok());
+        assert!(validate(&s, false).is_ok());
     }
     #[test]
     fn delivered_quantities_within_order() {
         let mut s = fixture_invoice_113_source();
         s.definition_code = "delivery_note".into();
         s.input_payload = json!({"line_items":[{"description":"Panels","ordered":10,"previous":4,"delivered":6}],"partial_delivery":false});
-        assert!(validate(&s).is_ok());
+        assert!(validate(&s, false).is_ok());
         s.input_payload["line_items"][0]["delivered"] = json!(7);
-        assert!(validate(&s).is_err());
+        assert!(validate(&s, false).is_err());
     }
     #[test]
     fn ad_hoc_delivery_and_receiving_dates() {
         let mut s=fixture_invoice_113_source();s.definition_code="delivery_note".into();
         s.input_payload=json!({"line_items":[{"description":"Panels","ordered":"","previous":0,"delivered":1.25,"uom":"M²"}]});
-        assert!(validate(&s).is_ok());
-        s.input_payload["line_items"][0]["previous"]=json!(1);assert!(validate(&s).is_err());
-        s.input_payload["line_items"][0]["previous"]=json!(0);s.input_payload["receiving_proof"]=json!({"received_date":"2026-10-10"});assert!(validate(&s).is_err());
+        assert!(validate(&s, false).is_ok());
+        s.input_payload["line_items"][0]["previous"]=json!(1);assert!(validate(&s, false).is_err());
+        s.input_payload["line_items"][0]["previous"]=json!(0);s.input_payload["receiving_proof"]=json!({"received_date":"2026-10-10"});assert!(validate(&s, false).is_err());
     }
     #[test]
     fn payment_expenses_and_advances_are_not_invoice_balances() {
@@ -346,19 +347,19 @@ mod tests {
         s.total_amount=Decimal::from(100);
         s.seller_name=Some("Employee Payee".into());
         s.input_payload=json!({"amount":100,"payment_instrument":{"method":"cash","cashAccount":"Cash","cashDesk":"Office"},"allocations":[{"type":"Expense","reference":"Fuel","account":"Transport","amount":100,"outstanding":0}]});
-        assert!(validate(&s).is_ok());
-        s.input_payload["allocations"][0]["account"]=json!("");assert!(validate(&s).is_err());
-        s.input_payload["allocations"][0]["type"]=json!("Employee advance");assert!(validate(&s).is_ok());
-        s.input_payload["allocations"][0]["type"]=json!("Supplier invoice");assert!(validate(&s).is_err());
+        assert!(validate(&s, false).is_ok());
+        s.input_payload["allocations"][0]["account"]=json!("");assert!(validate(&s, false).is_err());
+        s.input_payload["allocations"][0]["type"]=json!("Employee advance");assert!(validate(&s, false).is_ok());
+        s.input_payload["allocations"][0]["type"]=json!("Supplier invoice");assert!(validate(&s, false).is_err());
     }
     #[test]
     fn agreement_commercial_controls_and_authority() {
         let mut s=fixture_invoice_113_source();s.definition_code="service_agreement".into();
         s.input_payload=json!({"agreement_title":"Maintenance","commencement_date":"2026-10-15","expiry_date":"2027-10-14","contract_value":1200,"clauses":[{"title":"Scope","content":"Maintain equipment"}],"deliverables":[{"description":"Monthly report"}],"fee_schedule":[{"milestone":"Monthly","periods":12,"unitFee":100}],"representatives":{"provider_name":"Ahmed","provider_title":"Manager","client_name":"Omar","client_title":"Director"}});
-        assert!(validate(&s).is_ok());
-        s.input_payload["advance_percent"]=json!(101);assert!(validate(&s).is_err());
-        s.input_payload["advance_percent"]=json!(20);s.input_payload["notice_period"]=json!(1.5);assert!(validate(&s).is_err());
-        s.input_payload["notice_period"]=json!(30);s.input_payload["representatives"]["provider_name"]=json!("");assert!(validate(&s).is_err());
+        assert!(validate(&s, false).is_ok());
+        s.input_payload["advance_percent"]=json!(101);assert!(validate(&s, false).is_err());
+        s.input_payload["advance_percent"]=json!(20);s.input_payload["notice_period"]=json!(1.5);assert!(validate(&s, false).is_err());
+        s.input_payload["notice_period"]=json!(30);s.input_payload["representatives"]["provider_name"]=json!("");assert!(validate(&s, false).is_err());
     }
 
     #[test]
@@ -377,7 +378,7 @@ mod tests {
             let mut s=fixture_invoice_113_source();s.definition_code=kind.into();s.total_amount=Decimal::from(100);
             if kind=="payment_voucher" {s.seller_name=Some("Selected Payee".into());}
             s.input_payload=json!({"amount":100,"payment_instrument":{"method":"cash","cashAccount":"Office cash","cashDesk":"Main office"},"allocations":[{"reference":"INV-1","amount":100,"outstanding":100}]});
-            assert!(validate(&s).is_ok());
+            assert!(validate(&s, false).is_ok());
             let key=if kind=="receipt_voucher" {"allocated"} else {"payment"};
             s.input_payload["allocations"][0][key]=json!(90);
             assert!(error(&s).unwrap().contains("must equal"));

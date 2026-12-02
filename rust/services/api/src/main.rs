@@ -1054,6 +1054,7 @@ async fn document_create_and_generate(
     let create=CreateDocumentRequest{definition:definition_id,template_version:body.template_version_id,seller_party:body.seller_party_id,buyer_party:body.buyer_party_id,title:String::new(),document_number:String::new(),issue_date:body.issue_date,due_date:body.due_date,currency:body.currency.unwrap_or_else(||"SAR".into()),input_payload:body.payload,ui_state:json!({}),metadata:json!({}),output_preference:None,workspace_area:body.workspace_area,phase2_lane:body.phase2_lane,zatca_environment:body.zatca_environment,document_mode:body.document_mode,invoice_profile:body.invoice_profile,allow_phase2_correction:false};
     let document=match create_document_authoritative(&state.db,business_id,principal.user_id,create,&format!("create-and-generate:{key}"),state.document_read_options.phase2_enabled).await{Ok(v)=>v,Err(e)=>return document_mutation_error_response(e)};
     let document_id=match document.get("id").and_then(Value::as_str).and_then(|v|Uuid::parse_str(v).ok()){Some(v)=>v,None=>return api_error(StatusCode::INTERNAL_SERVER_ERROR,"document_readback_error","Rust document id was missing after create.")};
+    let document=match issue_document_authoritative(&state.db,business_id,principal.user_id,document_id,IssueDocumentRequest{requested_format:Some(requested_format.clone()),payload:None},None,state.document_read_options.phase2_enabled).await{Ok(v)=>v.document,Err(e)=>return document_mutation_error_response(e)};
     match enqueue_render_job(&state.db,business_id,principal.user_id,document_id,&requested_format,&format!("render:{key}"),true,true,&state.job_subject_prefix).await{
         Ok(job)=>(StatusCode::ACCEPTED,Json(json!({"success":true,"message":"Document created and rendering queued by Rust.","data":document,"runtime_generation":job}))).into_response(),Err(e)=>generation_error_response(e)
     }
@@ -1129,7 +1130,8 @@ async fn document_generate(
     if !access.has_general_access{return billing_error(false);} let business_id=match Uuid::parse_str(&business.business_id){Ok(v)=>v,Err(_)=>return api_error(StatusCode::SERVICE_UNAVAILABLE,"business_context_invalid","Business context is invalid.")};
     let requested_format=body.requested_format.clone().unwrap_or_else(||"pdf".into());
     let key=match required_idempotency_key(&headers){Ok(v)=>v,Err(r)=>return r};
-    let document=match prepare_generation_authoritative(&state.db,business_id,principal.user_id,document_id,body,state.document_read_options.phase2_enabled).await{Ok(v)=>v,Err(e)=>return document_mutation_error_response(e)};
+    let expected_revision = expected_revision_header(&headers);
+    let document=match prepare_generation_authoritative(&state.db,business_id,principal.user_id,document_id,body,expected_revision.as_deref(),state.document_read_options.phase2_enabled).await{Ok(v)=>v,Err(e)=>return document_mutation_error_response(e)};
     match enqueue_render_job(&state.db,business_id,principal.user_id,document_id,&requested_format,&key,true,true,&state.job_subject_prefix).await{
         Ok(job)=>(StatusCode::ACCEPTED,Json(json!({"success":true,"message":"Generation queued by the authoritative Rust runtime.","data":document,"runtime_generation":job}))).into_response(),Err(e)=>generation_error_response(e)
     }

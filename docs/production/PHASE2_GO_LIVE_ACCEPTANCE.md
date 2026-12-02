@@ -2,6 +2,14 @@
 
 Use this checklist before enabling real production invoicing for any business.
 
+## Phase 1 issuance
+
+Verify the seller's registered identity and address using the business's own records. Generate a standard tax invoice, a simplified tax invoice, and an associated credit and debit note. Confirm that each draft preview is labelled as a draft, simplified output has a readable QR code, and the timestamp reflects issuance in Saudi Arabia. Reopen an issued invoice after changing the party master and confirm that the issued seller and buyer details are retained. Verify that issued documents cannot be edited or deleted and that subsequent notes share the same Phase 1 issuance sequence.
+
+For a deployment with existing Phase 1 invoices, the migration protects previously generated final PDFs and DOCX records from editing. Keep their retained originals available for audit. The new sequence begins with documents issued under the new controls.
+
+For Phase 2, run connected simulation with a unit and credential scoped to that environment. Use each production unit's onboarding, compliance coverage and readiness controls before issuing taxpayer documents. The runtime currently supports SAR invoices. Foreign-currency and nominal-supply cases require separate implementation and qualification before they're offered.
+
 ## 1. Environment and deployment gate
 
 Run and pass:

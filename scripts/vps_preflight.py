@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import argparse
 import base64
 import binascii
 import json
@@ -112,6 +113,9 @@ def is_ssh_admin_port(service_name: str, ports: list[dict[str, object]]) -> bool
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Check the CS Fatoora VPS configuration and release images.")
+    parser.add_argument("--config-only", action="store_true", help="Check the host and Compose configuration before application images are built.")
+    args = parser.parse_args()
     failures: list[str] = []
     warnings: list[str] = []
 
@@ -327,7 +331,7 @@ def main() -> int:
         failures.append("ZATCA_PHASE2_ENABLED must be a boolean")
     phase2_enabled = raw_phase2 in true_values
     if phase2_enabled:
-        failures.extend(signing_activation_failures(env))
+        failures.extend(signing_activation_failures(env, ROOT))
 
     runtime_mode = env.get("ZATCA_PHASE2_RUNTIME_MODE", "").strip().lower()
     if runtime_mode not in {"development", "production"}:
@@ -550,27 +554,28 @@ def main() -> int:
             failures.append(".env is tracked by Git; untrack it and rotate every contained secret")
 
     image_tag = os.environ.get("DOCGEN_PREFLIGHT_IMAGE_TAG", "production").strip()
-    if not re.fullmatch(r"(?:production|release-[0-9a-fA-F]{7,40})", image_tag):
-        failures.append("DOCGEN_PREFLIGHT_IMAGE_TAG must be production or release-<git-sha>")
-        image_tag = "production"
-    required_images = [
-        f"cs-fatoora-backend:{image_tag}",
-        f"cs-fatoora-frontend:{image_tag}",
-        f"cs-fatoora-rust-runtime:{image_tag}",
-    ]
-    if phase2_enabled:
-        required_images.append(f"cs-fatoora-rust-zatca:{image_tag}")
-    for image in required_images:
-        inspected = subprocess.run(
-            ["docker", "image", "inspect", image],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if inspected.returncode != 0:
-            failures.append(f"required application image is not loaded: {image}")
+    if not args.config_only:
+        if not re.fullmatch(r"(?:production|release-[0-9a-fA-F]{7,40})", image_tag):
+            failures.append("DOCGEN_PREFLIGHT_IMAGE_TAG must be production or release-<git-sha>")
+            image_tag = "production"
+        required_images = [
+            f"cs-fatoora-backend:{image_tag}",
+            f"cs-fatoora-frontend:{image_tag}",
+            f"cs-fatoora-rust-runtime:{image_tag}",
+        ]
+        if phase2_enabled:
+            required_images.append(f"cs-fatoora-rust-zatca:{image_tag}")
+        for image in required_images:
+            inspected = subprocess.run(
+                ["docker", "image", "inspect", image],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            if inspected.returncode != 0:
+                failures.append(f"required application image is not loaded: {image}")
 
-    if phase2_enabled and not failures:
+    if phase2_enabled and not failures and not args.config_only:
         backend_uid = subprocess.run(
             ["docker", "run", "--rm", "--entrypoint", "id", f"cs-fatoora-backend:{image_tag}", "-u", "appuser"],
             capture_output=True,
@@ -651,7 +656,7 @@ def main() -> int:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
 
-    print("Docgen VPS production preflight passed.")
+    print("CS Fatoora VPS production preflight passed.")
     return 0
 
 

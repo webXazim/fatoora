@@ -70,7 +70,7 @@ export default function DocumentLifecyclePrototype({ documentId, readOnly = fals
       <div className="ui-v2-page-header ui-v2-doc-page-header">
         <div className="ui-v2-page-header__copy">
           <button type="button" className="ui-v2-button ui-v2-button--quiet ui-v2-button--sm" onClick={onBack}><ArrowLeft size={14} /> Documents</button>
-          <span className="ui-v2-eyebrow">General & Phase 1 · lifecycle</span>
+          <span className="ui-v2-eyebrow">ZATCA Phase 1</span>
           <h1 className="ui-v2-title-lg">{label}</h1>
           <p className="ui-v2-body">{document.document_number || "Number assigned by the document lifecycle"}</p>
         </div>
@@ -95,10 +95,10 @@ export default function DocumentLifecyclePrototype({ documentId, readOnly = fals
 
         <section className="ui-v2-surface ui-v2-form-stack">
           <div className="ui-v2-section-heading"><div><span className="ui-v2-eyebrow">Lifecycle actions</span><h2>Document actions</h2></div></div>
-          <p className="ui-v2-body">{readOnly ? "This record is available to view and download. Renew your subscription to make changes." : lifecycle.generationOnly ? "Update this document and regenerate its PDF whenever needed." : lifecycle.editable ? "Finalize only when this commercial document should become immutable. The server assigns any missing number and records the finalization." : "Core business content is immutable in this state. Use related documents for subsequent business changes."}</p>
+          <p className="ui-v2-body">{readOnly ? "This record is available to view and download. Renew your subscription to make changes." : lifecycle.editable ? "Review the draft before issuing it. Issuance locks the invoice and creates its final PDF." : "Use a linked credit or debit note to adjust an issued invoice."}</p>
           <div className="ui-v2-doc-lifecycle-actions">
             {!readOnly && lifecycle.canEdit ? <PrototypeButton size="sm" variant="secondary" onClick={() => onEdit(document.definition_code, document.id)}><FilePenLine size={14} /> Edit draft</PrototypeButton> : null}
-            {!readOnly && lifecycle.canIssue ? <PrototypeButton size="sm" variant="primary" disabled={lifecycle.issuing} onClick={() => setIssueOpen(true)}><Send size={14} /> Finalize document</PrototypeButton> : null}
+            {!readOnly && lifecycle.canIssue ? <PrototypeButton size="sm" variant="primary" disabled={lifecycle.issuing} onClick={() => setIssueOpen(true)}><Send size={14} /> Issue document</PrototypeButton> : null}
             {!readOnly && lifecycle.allowedTransitions.map((transition) => (
               <PrototypeButton
                 key={transition.action_key}
@@ -125,7 +125,7 @@ export default function DocumentLifecyclePrototype({ documentId, readOnly = fals
         </section>
       </div>
 
-      <PrototypeConfirmDialog open={issueOpen} title="Finalize this document?" description="Finalization locks the core business content. Later changes must use a related document rather than editing this record in place." confirmLabel="Finalize document" cancelLabel="Keep editing" onCancel={() => setIssueOpen(false)} onConfirm={() => { setIssueOpen(false); void lifecycle.issue().then(() => { setFeedback("Document finalized by the authoritative Rust lifecycle."); }); }} />
+      <PrototypeConfirmDialog open={issueOpen} title="Issue this document?" description="Issuance locks this document. Use a linked credit or debit note for later adjustments." confirmLabel="Issue document" cancelLabel="Keep editing" onCancel={() => setIssueOpen(false)} onConfirm={() => { setIssueOpen(false); void lifecycle.issue().then(() => { setFeedback("Document issued. Its final PDF is queued."); }).catch(() => undefined); }} />
       <PrototypeConfirmDialog
         open={Boolean(transitionTarget)}
         title={transitionTarget ? `${transitionTarget.label}?` : "Update lifecycle?"}

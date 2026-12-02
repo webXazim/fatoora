@@ -2,7 +2,7 @@
 
 CS Fatoora is a Saudi e-invoicing workspace for ZATCA Phase 1 and Phase 2.
 
-- Phase 1 includes VAT invoices, credit and debit notes, customer and supplier records, numbering, bilingual PDF output, QR codes, and public invoice verification.
+- Phase 1 includes standard and simplified tax invoices, credit and debit notes, customer and supplier records, bilingual PDF output, QR codes, and public invoice verification. Issuance locks the document and records its seller, buyer and sequence evidence. Draft PDFs are marked as previews.
 - Phase 2 includes a separate invoice register, simulation, invoicing unit and branch onboarding, compliance checks, production credential and cutover controls, standard clearance, simplified reporting, corrections, customer delivery, and audit evidence.
 
 ## Run locally
@@ -12,7 +12,7 @@ Use Docker Compose from the repository root. Copy .env.example to .env and suppl
 1. Install the official ZATCA SDK archive with python scripts/install_zatca_sdk.py PATH_TO_ARCHIVE. The installer verifies the archive and extracts the build inputs under vendor/zatca_sdk. Keep the original official archive under temp/ beside the checkout when packaging a VPS release.
 2. Create the PIN file at ZATCA_PKCS11_PIN_HOST_PATH and keep it private. Run docker compose run --rm --no-deps --entrypoint /usr/local/bin/docs-zatca-init-token rust-worker-zatca-orchestrator to initialize the local signing token.
 3. Run docker compose up --build -d. Open http://localhost:8081, or the port set by DOCGEN_PORT. The web container runs Django migrations before it serves requests.
-4. Use /phase-1 for invoice generation and /zatca for Phase 2. Configure a business and use the Simulation screen for ZATCA testing before production onboarding.
+4. Use /phase-1 for invoice issuance and /zatca for Phase 2. Complete the seller's legal name, Saudi VAT number and registered address in Business Profile for Phase 1. Use Simulation Testing to exercise the Phase 2 onboarding and submission workflow before production onboarding.
 
 Live ZATCA transport is disabled in the development defaults. Test environments and production use separate profiles, credentials, and sequence state.
 
@@ -40,4 +40,4 @@ Django owns authentication and database migrations. Rust owns invoice mutations,
 
 Install CS Fatoora with a fresh PostgreSQL database. The VPS stack uses the cs-fatoora Compose project and its own images and volumes.
 
-Copy .env.production.example to .env.production on a new host. Configure PostgreSQL, account email delivery, the public URL, and the signing provider. Run sh manage preflight to review the configuration and sh manage deploy from a clean release checkout. The deploy command rehearses migrations against isolated PostgreSQL and verifies the candidate images before promotion. See [VPS installation](docs/production/NETCUP_VPS_DEPLOYMENT.md), [Phase 2 go-live acceptance](docs/production/PHASE2_GO_LIVE_ACCEPTANCE.md) and [production cutover](docs/production/ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md).
+On a new VPS, run `sh manage setup --domain HOSTNAME` to generate `.env.production` and enter your private deployment inputs. Stage the official ZATCA SDK, run `sh manage preflight --config-only`, then run `sh manage deploy --initialize-signing` for the first Phase 2 deployment. Use `sh manage deploy` for later releases. Deploy rehearses migrations against isolated PostgreSQL and verifies candidate images before promotion. [VPS installation](docs/production/NETCUP_VPS_DEPLOYMENT.md) · [Phase 2 go-live acceptance](docs/production/PHASE2_GO_LIVE_ACCEPTANCE.md) · [Production cutover](docs/production/ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md)

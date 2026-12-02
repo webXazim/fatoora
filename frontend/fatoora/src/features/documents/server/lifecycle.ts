@@ -14,7 +14,6 @@ import type { Document, GeneralDocumentWorkflowState, RelatedDocumentActionsResp
 import { useGeneralDocumentDetail } from "./hooks";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const GENERATION_ONLY_GENERAL_CODES = new Set(["vat_invoice", "credit_note", "debit_note"]);
 
 export type GeneralDocumentRelation = {
   id: string;
@@ -172,11 +171,9 @@ export function useGeneralDocumentLifecycle(documentId?: string) {
   const normalizedStatus = String(document?.status ?? "").toLowerCase();
   const editable = ["draft", "pending_approval", "approved", "rejected"].includes(normalizedStatus) && !document?.is_locked;
   const archived = normalizedStatus === "archived";
-  const definitionCode = String(document?.definition_code ?? "").toLowerCase();
-  const generationOnly = GENERATION_ONLY_GENERAL_CODES.has(definitionCode);
   const builderIntegrated = true;
   const canEdit = Boolean(document && editable && builderIntegrated);
-  const canIssue = Boolean(document && editable && !generationOnly && builderIntegrated);
+  const canIssue = Boolean(document && editable && builderIntegrated);
   const canDelete = Boolean(document && editable);
   const canArchive = Boolean(document && !editable && !archived);
 
@@ -193,7 +190,6 @@ export function useGeneralDocumentLifecycle(documentId?: string) {
     allowedTransitions: workflowStateQuery.data?.allowed_transitions ?? [],
     editable,
     archived,
-    generationOnly,
     canEdit,
     canIssue,
     canDelete,

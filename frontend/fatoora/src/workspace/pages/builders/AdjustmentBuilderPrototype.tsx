@@ -1,3 +1,4 @@
+import { saudiDateInput } from "../../../features/zatca/invoiceTime";
 import { Link2, LockKeyhole } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -42,6 +43,7 @@ type Props = {
   variant: AdjustmentVariant;
   environment: PrototypeDocumentEnvironment;
   onBack: () => void;
+  onIssued?: (id: string) => void;
   phase2SourceInvoice?: Phase2EInvoice;
   existingPhase2Note?: Phase2EInvoice;
   phase2Invoices?: Phase2EInvoice[];
@@ -85,6 +87,7 @@ export default function AdjustmentBuilderPrototype({
   variant,
   environment,
   onBack,
+  onIssued,
   phase2SourceInvoice,
   existingPhase2Note,
   phase2Invoices = [],
@@ -99,7 +102,7 @@ export default function AdjustmentBuilderPrototype({
   const outputPreferences = useBuilderOutputPreferences(generalServerDraft.document, variant.replace("-", "_"), !isZatca && generalServerDraft.productionMode);
   const source = isZatca ? phase2SourceInvoice : undefined;
   const [number, setNumber] = useState("");
-  const [issueDate, setIssueDate] = useState(() => phase2DateInput(existingPhase2Note?.issueDate));
+  const [issueDate, setIssueDate] = useState(() => phase2DateInput(existingPhase2Note?.issueDate) || saudiDateInput());
   const [originalInvoice, setOriginalInvoice] = useState(() => source?.id ?? existingPhase2Note?.relatedInvoiceId ?? "");
   const [currency, setCurrency] = useState(existingPhase2Note?.currency ?? source?.currency ?? "SAR");
   const [reasonCode, setReasonCode] = useState(() => normalizePhase2AdjustmentReasonCode(existingPhase2Note?.adjustmentReasonCode, variant));
@@ -125,8 +128,8 @@ export default function AdjustmentBuilderPrototype({
     const document = generalServerDraft.hydrationDocument;
     if (!generalServerDraft.productionMode || !document || document.id === hydratedGeneralDocumentId) return;
     const payload = document.input_payload ?? {};
-    setNumber(document.document_number ?? ""); setIssueDate(document.issue_date ?? getLocalDateInputValue()); setCurrency(document.currency ?? "SAR"); setCustomer(document.buyer_party ?? ""); setSellerPartyId(document.seller_party ?? "");
-    setOriginalInvoice(typeof payload.original_invoice === "string" ? payload.original_invoice : "");
+    setNumber(document.document_number ?? ""); setIssueDate(document.issue_date ?? saudiDateInput()); setCurrency(document.currency ?? "SAR"); setCustomer(document.buyer_party ?? ""); setSellerPartyId(document.seller_party ?? "");
+    setOriginalInvoice(typeof payload.original_invoice === "string" ? payload.original_invoice : typeof payload.reference_invoice_number === "string" ? payload.reference_invoice_number : "");
     setReasonCode(typeof payload.reason_code === "string" ? payload.reason_code : ""); setReasonReference(typeof payload.reason_reference === "string" ? payload.reason_reference : "");
     setGeneralTerms(typeof payload.terms === "string" ? payload.terms : ""); setGeneralNotes(typeof payload.notes === "string" ? payload.notes : "");
     if (Array.isArray(payload.adjustments)) setAdjustmentInputs(payload.adjustments as PreservedInvoiceAdjustmentSeed[]);
@@ -178,7 +181,6 @@ export default function AdjustmentBuilderPrototype({
   const amountWithinSource = variant !== "credit-note" || !source || totals.total <= remainingCredit + 0.005;
   const originalReady = isZatca ? sourceEligible : Boolean(originalInvoice.trim());
   const customerReady = isZatca ? sourceEligible : Boolean(customer);
-  const numberReady = isZatca ? true : Boolean(number.trim());
   const reasonDetailReady = !isZatca || Boolean(reasonReference.trim());
   const taxReady = !isZatca || taxState.valid;
   const evidencePolicy = getPhase2AdjustmentEvidencePolicy(reasonCode);
@@ -186,11 +188,11 @@ export default function AdjustmentBuilderPrototype({
   const sourceIssueDate = phase2DateInput(source?.issueDate);
   const today = getLocalDateInputValue();
   const issueDateReady = Boolean(issueDate) && (!isZatca || (issueDate >= sourceIssueDate && issueDate <= today));
-  const contentReady = Boolean(numberReady && issueDateReady && originalReady && reasonCode && reasonDetailReady && customerReady && totals.total > 0 && amountWithinSource && taxReady && evidenceReady);
-  const readinessChecks = [numberReady, issueDateReady, originalReady, Boolean(reasonCode), reasonDetailReady, customerReady, totals.total > 0, amountWithinSource, taxReady, evidenceReady].filter(Boolean).length;
-  const readinessTotal = 10;
+  const contentReady = Boolean(issueDateReady && originalReady && reasonCode && reasonDetailReady && customerReady && totals.total > 0 && amountWithinSource && taxReady && evidenceReady);
+  const readinessChecks = [issueDateReady, originalReady, Boolean(reasonCode), reasonDetailReady, customerReady, totals.total > 0, amountWithinSource, taxReady, evidenceReady].filter(Boolean).length;
+  const readinessTotal = 9;
   const laneAction = source?.submissionAction ?? "Clearance";
-  const primaryLabel = !isZatca ? "Download PDF" : source?.submissionAction === "Reporting" ? "Issue & queue reporting" : source?.submissionAction === "Clearance" ? "Finalize for clearance" : "Review";
+  const primaryLabel = !isZatca ? "Issue & download PDF" : source?.submissionAction === "Reporting" ? "Issue & queue reporting" : source?.submissionAction === "Clearance" ? "Finalize for clearance" : "Review";
   const readinessLabel = source?.submissionAction === "Reporting" ? "Ready to issue" : "Ready for clearance";
   const sourceCustomerOptions = source
     ? [{ value: "source-customer", name: source.party, meta: `Inherited from ${source.id}` }]
@@ -266,6 +268,7 @@ export default function AdjustmentBuilderPrototype({
     try {
       const refreshed = await generateAndDownloadGeneralDocument(saved, "pdf");
       generalServerDraft.acceptServerDocument(refreshed);
+      onIssued?.(refreshed.id);
       setFeedbackTone("success");
       setFeedback(`${config.title} PDF downloaded.`);
     } catch (error) {
@@ -340,7 +343,7 @@ export default function AdjustmentBuilderPrototype({
 
       <StructuredBuilderSection title="Note details">
         <div className="ui-v2-form-grid ui-v2-builder-field-grid">
-          {isZatca ? <PrototypeField className="ui-v2-col-3" label="Note number" value="Assigned when finalized" readOnly help="The issuance service assigns the authoritative note number and EGS counter." /> : <PrototypeField className="ui-v2-col-3" label="Note number" value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Auto-generated" required />}
+          {isZatca ? <PrototypeField className="ui-v2-col-3" label="Note number" value="Assigned when finalized" readOnly help="The issuance service assigns the authoritative note number and EGS counter." /> : <PrototypeField className="ui-v2-col-3" label="Note number" value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Assigned on issue" />}
           <PrototypeField className="ui-v2-col-3" label="Issue date" type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} required />
           <PrototypeField className="ui-v2-col-3" label="Original invoice" value={isZatca ? source?.id ?? "" : originalInvoice} onChange={(event) => setOriginalInvoice(event.target.value)} readOnly={isZatca} required />
           <PrototypeField className="ui-v2-col-3" label="Currency" kind="select" value={currency} onChange={(event) => setCurrency(event.target.value)} options={[{ label: "SAR — Saudi Riyal", value: "SAR" }, { label: "USD — US Dollar", value: "USD" }]} disabled={isZatca} required />

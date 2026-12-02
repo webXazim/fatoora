@@ -161,7 +161,7 @@ export async function generateAndDownloadGeneralDocument(
   format: PreviewDocumentFormat = "pdf",
 ): Promise<Document> {
   assertGeneralDocumentOutputReady(documentRecord);
-  const generated = await generateDocumentOutputApi(documentRecord.id, format);
+  const generated = await generateDocumentOutputApi(documentRecord.id, format, documentRecord.updated_at);
   const blob = await downloadDocumentArtifactBlobApi(documentRecord.id, generated.artifact_id);
   downloadGeneralBuilderBlob(blob, documentDownloadFilename(generated.document, format));
   return generated.document;

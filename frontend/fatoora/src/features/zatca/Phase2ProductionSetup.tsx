@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Clock3,
+  ExternalLink,
   FileCheck2,
   KeyRound,
   Monitor,
@@ -182,11 +183,15 @@ export default function Phase2ProductionSetup({ business, profiles, documents, s
     setActionError("");
   }, [selectedProfile?.id]);
 
+  const nextActionKey = model?.readiness.next_action?.key;
   const selectedStep = steps.find((step) => step.key === selectedStepKey)
+    ?? steps.find((step) => nextActionKey && step.action_key === nextActionKey)
     ?? steps.find((step) => step.blocking && statusTone(step.status) !== "success")
     ?? steps.find((step) => statusTone(step.status) !== "success")
+    ?? steps.find((step) => step.key === "production_cutover")
     ?? steps[0];
   const progress = model?.readiness.progress;
+  const onboardingPending = ["pending", "processing", "in_progress"].includes(selectedProfile?.onboarding_status ?? "");
   const ready = model?.readiness.status === "ready_for_business_use";
   const businessReady = Boolean((business.legal_name || business.name)?.trim() && /^3\d{13}3$/.test(String(business.vat_number || "").trim()) && business.commercial_registration_number?.trim());
   const profileLabel = selectedProfile?.display_name || selectedProfile?.name || selectedProfile?.device_id || "Production profile";
@@ -287,29 +292,31 @@ export default function Phase2ProductionSetup({ business, profiles, documents, s
           </section>
         </div>
       ) : model ? (
-        <div className="ui-v2-zatca-setup">
-          <aside className="ui-v2-zatca-steps" aria-label="Server ZATCA production readiness stages">
-            <div className="ui-v2-zatca-steps__summary">
+        <div className="ui-v2-zatca-compact-setup">
+          <div className="ui-v2-zatca-compact-setup__bar">
+            <div className="ui-v2-zatca-compact-setup__progress">
               <span>Production readiness</span>
               <strong>{progress?.completed ?? 0} of {progress?.total ?? steps.length} complete</strong>
               {profiles.filter((profile) => String(profile.environment || "").toLowerCase() === "production").length > 1 ? (
-                <select className="ui-v2-select" aria-label="Production integration profile" value={selectedProfile.id} onChange={(event) => onSelectProfile(event.target.value)}>
+                <select className="ui-v2-select" aria-label="Production invoicing unit" value={selectedProfile.id} onChange={(event) => onSelectProfile(event.target.value)}>
                   {profiles.filter((profile) => String(profile.environment || "").toLowerCase() === "production").map((profile) => <option key={profile.id} value={profile.id}>{profile.display_name || profile.name || profile.device_id || profile.id}</option>)}
                 </select>
               ) : <small>{profileLabel}</small>}
             </div>
-            {steps.map((step, index) => {
-              const complete = statusTone(step.status) === "success";
-              return <button key={step.key} type="button" data-active={selectedStep?.key === step.key ? "true" : "false"} data-complete={complete ? "true" : "false"} aria-current={selectedStep?.key === step.key ? "step" : undefined} onClick={() => setSelectedStepKey(step.key)}><span>{complete ? <Check size={13} /> : index + 1}</span><div><strong>{step.label || titleCase(step.key)}</strong><small>{titleCase(step.status)}</small></div></button>;
-            })}
-          </aside>
+            <label className="ui-v2-zatca-compact-setup__select">
+              <span>Setup step</span>
+              <select className="ui-v2-select" value={selectedStep?.key ?? ""} onChange={(event) => setSelectedStepKey(event.target.value)}>
+                {steps.map((step) => <option key={step.key} value={step.key}>{step.label || titleCase(step.key)} · {titleCase(step.status)}</option>)}
+              </select>
+            </label>
+          </div>
 
           <section className="ui-v2-zatca-setup__content">
-            <div className="ui-v2-phase2-control-access"><ShieldCheck size={15} /><div><strong>Server-authoritative onboarding</strong><span>{access.zatcaRoleLabel} · {access.zatcaScopeLabel}. {canManage ? "This role may run the migrated onboarding actions." : "This role is view-only for onboarding."}</span></div></div>
+            {!canManage ? <p className="ui-v2-body">Your role can view setup progress. A business administrator can make changes.</p> : null}
             {actionError ? <div className="ui-v2-zatca-identity-banner"><span><AlertTriangle size={16} /></span><div><strong>Action not completed</strong><p>{actionError}</p></div></div> : null}
-            {actionMessage ? <div className="ui-v2-zatca-security-note"><Clock3 size={15} /><span>{actionMessage} Readiness will refresh from the server as the durable job progresses.</span></div> : null}
+            {actionMessage ? <div className="ui-v2-zatca-security-note"><Clock3 size={15} /><span>{actionMessage} </span></div> : null}
 
-            {selectedStep ? <div className="ui-v2-zatca-setup-panel"><div className="ui-v2-zatca-setup-panel__header"><span>{stepIcon(selectedStep)}</span><div><small>{selectedStep.label || titleCase(selectedStep.key)}</small><h2>{selectedStep.label || titleCase(selectedStep.key)}</h2><p>{selectedStep.message || model.readiness.summary || "Server readiness state"}</p></div><div className="ui-v2-zatca-setup-panel__status"><PrototypeStatus tone={statusTone(selectedStep.status)}>{titleCase(selectedStep.status)}</PrototypeStatus></div></div><div className="ui-v2-zatca-setup-panel__body">
+            {selectedStep ? <div className="ui-v2-zatca-setup-panel"><div className="ui-v2-zatca-setup-panel__header"><span>{stepIcon(selectedStep)}</span><div><h2>{selectedStep.label || titleCase(selectedStep.key)}</h2><p>{selectedStep.message || model.readiness.summary || "Server readiness state"}</p></div><div className="ui-v2-zatca-setup-panel__status"><PrototypeStatus tone={statusTone(selectedStep.status)}>{titleCase(selectedStep.status)}</PrototypeStatus></div></div><div className="ui-v2-zatca-setup-panel__body">
               <StepDetail step={selectedStep} model={model} />
 
               {selectedStep.key === "business_identity" ? <div className="ui-v2-zatca-actions-cluster"><PrototypeButton onClick={onOpenBusiness} disabled={!business.can_manage}>Complete business details</PrototypeButton></div> : null}
@@ -317,8 +324,8 @@ export default function Phase2ProductionSetup({ business, profiles, documents, s
 
               {selectedStep.key === "compliance_onboarding" && !complianceCredentialsPresent ? (
                 <div className="ui-v2-page-stack" data-zatca-onboarding-action="rust-begin-onboarding">
-                  <div className="ui-v2-zatca-security-note"><KeyRound size={15} /><span>Obtain a current OTP from the official FATOORA portal for this EGS. The server will generate the CSR and request its Compliance CSID.</span></div>
-                  <div className="ui-v2-zatca-actions-cluster"><PrototypeButton variant="primary" disabled={!canManage || busyAction !== ""} onClick={() => setOnboardingDrawerOpen(true)}>Enter OTP and begin onboarding</PrototypeButton></div>
+                  <div className="ui-v2-zatca-security-note"><KeyRound size={15} /><span>Get a six-digit OTP for this invoicing unit from the production FATOORA portal. It expires after one hour.</span></div>
+                  <div className="ui-v2-zatca-actions-cluster"><a className="ui-v2-zatca-onboarding__portal" href="https://fatoora.zatca.gov.sa/" target="_blank" rel="noopener noreferrer">Open FATOORA <ExternalLink size={13} /></a><PrototypeButton variant="primary" disabled={!canManage || busyAction !== "" || onboardingPending} onClick={() => setOnboardingDrawerOpen(true)}>{onboardingPending ? "Connecting…" : "Enter FATOORA OTP"}</PrototypeButton></div>
                 </div>
               ) : null}
 
@@ -341,11 +348,10 @@ export default function Phase2ProductionSetup({ business, profiles, documents, s
                 </div>
               ) : null}
 
-              {selectedStep.key === "credential_lifecycle" ? <div className="ui-v2-zatca-security-note"><ShieldCheck size={15} /><span>Production credential lifecycle is server-authoritative. Renewal uses a fresh OTP/private-key/CSR generation and the dedicated renewal contract; revocation is recorded only after FATOORA portal confirmation. Use Invoicing Units to manage the credential generation lifecycle.</span></div> : null}
+              {selectedStep.key === "credential_lifecycle" ? <div className="ui-v2-zatca-security-note"><ShieldCheck size={15} /><span>Production credential lifecycle is server-authoritative. Renewal uses a fresh OTP/private-key/CSR generation and the dedicated renewal contract; revocation is recorded only after FATOORA portal confirmation. Manage renewal and portal-confirmed revocation in Invoicing Units.</span><PrototypeButton size="sm" onClick={() => onOpenDevices(selectedProfile.device_id || selectedProfile.id)}>Open invoicing unit</PrototypeButton></div> : null}
 
-              <div className="ui-v2-zatca-setup-actions"><span>{model.readiness.summary || "Readiness is evaluated by the backend."} Last checked {formatDate(model.readiness.checked_at)}.</span><div className="ui-v2-zatca-actions-cluster"><PrototypeButton size="sm" variant="secondary" onClick={onRefresh}>Refresh server readiness</PrototypeButton><PrototypeButton size="sm" variant="quiet" onClick={onOpenProductionControls}>Production controls</PrototypeButton>{selectedStep.key === "egs_device" ? <><PrototypeButton size="sm" variant="quiet" onClick={() => onOpenBranches()}>Issuing branches</PrototypeButton><PrototypeButton size="sm" variant="quiet" onClick={() => onOpenDevices(selectedProfile?.device_id || selectedProfile?.id)}>Invoicing units</PrototypeButton></> : null}<PrototypeButton variant="primary" onClick={onOpenEInvoicing}>Open E-Invoicing <ChevronRight size={14} /></PrototypeButton></div></div>
+              <div className="ui-v2-zatca-setup-actions"><span>{model.readiness.summary || "Readiness is evaluated by the backend."} Last checked {formatDate(model.readiness.checked_at)}.</span><div className="ui-v2-zatca-actions-cluster"><PrototypeButton size="sm" variant="secondary" onClick={onRefresh}>Refresh server readiness</PrototypeButton><PrototypeButton size="sm" variant="quiet" onClick={onOpenProductionControls}>Production controls</PrototypeButton>{selectedStep.key === "egs_device" ? <><PrototypeButton size="sm" variant="quiet" onClick={() => onOpenBranches()}>Issuing branches</PrototypeButton><PrototypeButton size="sm" variant="quiet" onClick={() => onOpenDevices(selectedProfile?.device_id || selectedProfile?.id)}>Invoicing units</PrototypeButton></> : null}{ready ? <PrototypeButton variant="primary" onClick={onOpenEInvoicing}>Open invoices <ChevronRight size={14} /></PrototypeButton> : null}</div></div>
             </div></div> : null}
-            {!ready && model.readiness.next_action?.label ? <div className="ui-v2-zatca-security-note"><Clock3 size={15} /><span>Backend next action: <strong>{model.readiness.next_action.label}</strong>. Profile/EGS administration and cutover are now server-backed. Credential renewal/revocation is managed from Invoicing Units through the dedicated authoritative lifecycle.</span></div> : null}
           </section>
         </div>
       ) : null}
@@ -359,7 +365,7 @@ export default function Phase2ProductionSetup({ business, profiles, documents, s
         submitting={busyAction === "onboarding"}
         validationErrors={actionError ? [actionError] : []}
         context={<PrototypeFormContext icon={<KeyRound size={16} />} title={profileLabel} meta={`${business.legal_name || business.name} · VAT ${business.vat_number || "not configured"}`} />}
-        footer={<PrototypeFormFooter note="The OTP is used once by the server job and is never stored in this browser."><PrototypeFormCancelButton>Cancel</PrototypeFormCancelButton><PrototypeFormSubmitButton disabled={!canManage || !otp.trim() || !branchName.trim() || !locationAddress.trim() || !businessCategory.trim() || (vatGroup && !/^\d{10}$/.test(memberTin))}>Begin onboarding</PrototypeFormSubmitButton></PrototypeFormFooter>}
+        footer={<PrototypeFormFooter note="The OTP is used once by the server job and is never stored in this browser."><PrototypeFormCancelButton>Cancel</PrototypeFormCancelButton><PrototypeFormSubmitButton disabled={!canManage || !/^\d{6}$/.test(otp) || !branchName.trim() || !locationAddress.trim() || !businessCategory.trim() || (vatGroup && !/^\d{10}$/.test(memberTin))}>Begin onboarding</PrototypeFormSubmitButton></PrototypeFormFooter>}
       >
         <PrototypeFormSection title="1. Confirm EGS details" description="These values are used to create the CSR for this production unit.">
           <div className="ui-v2-form-grid ui-v2-zatca-drawer-grid">
@@ -372,7 +378,7 @@ export default function Phase2ProductionSetup({ business, profiles, documents, s
         </PrototypeFormSection>
         <PrototypeFormSection title="2. Enter FATOORA OTP" description="Use the production FATOORA portal, choose Onboard New Solution Unit/Device, and enter its OTP within one hour. A simulation OTP cannot connect this unit.">
           <p><a href="https://fatoora.zatca.gov.sa/" target="_blank" rel="noopener noreferrer">Open the official FATOORA portal</a></p>
-          <label><span>Current OTP *</span><input className="ui-v2-input" type="password" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} /></label>
+          <label><span>Current OTP *</span><input className="ui-v2-input" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))} /></label>
         </PrototypeFormSection>
       </PrototypeFormDrawer> : null}
     </>

@@ -1,223 +1,184 @@
-# CS Fatoora on the shared Netcup VPS
+# Deploy CS Fatoora on the VPS
 
-This deployment runs CS Fatoora beside Crescentsphere without sharing containers,
-networks, volumes, credentials, or public host ports. Cloudflare Tunnel is the
-only ingress path to CS Fatoora. Crescentsphere keeps its existing ports 80 and 443.
+CS Fatoora runs in its own Docker Compose project. Cloudflare Tunnel sends
+public HTTPS traffic to the frontend over a dedicated Docker network. The app
+uses PostgreSQL, NATS JetStream, a Django control plane, and Rust services. The
+only host port is the optional Django admin listener on `127.0.0.1:18084`.
 
-## Runtime boundary
+## 1. Prepare the host and checkout
 
-- `frontend` serves the compiled React app and routes the authoritative business hot path to Axum.
-- `rust-api`, `rust-dispatcher`, and isolated Rust workers own document jobs and ZATCA runtime execution.
-- `web` is the Django control plane for admin/auth/configuration only. PDF/DOCX rendering runs natively inside `rust-worker-renderer`; there is no Python renderer service.
-- `db` and `nats` exist only on the internal data network; Redis/Celery are not part of the runtime.
-- `cloudflared` connects outbound and is the only service that shares the edge
-  network with `frontend`.
-- No CS Fatoora service publishes a host port.
-- `/media/` is never served directly by Nginx. Documents and attachments remain behind
-  authenticated/signed Axum download endpoints with storage-path containment checks.
+Use a Linux VPS with Docker Engine and the Docker Compose plugin. Use a
+deployment account with UID 1000 and Docker access. The signing container runs
+as UID 1000 and needs to read a private PIN file with the same owner. Run the
+setup and deployment commands as that account.
 
-The final production baseline is a 4 GB-class VPS. `vps_preflight.py` refuses
-to deploy below the configured `DOCGEN_MIN_RAM_MB` (default 3500 MiB), fewer
-than two CPUs, or less than 8 GiB free on the deployment filesystem. It also
-validates the combined SQLx/Django PostgreSQL connection budget before startup.
-Recheck `docker stats --no-stream` and the production health audit after launch.
+Preflight requires at least 3500 MiB RAM, two CPUs, and 8 GiB of free disk by
+default. Leave additional disk space for build cache and release images. Run
+one deployment at a time.
 
-## 1. Prepare a committed release locally
-
-Production packaging intentionally refuses a dirty Git working tree. Review and
-commit the intended release, then run from PowerShell:
-
-```powershell
-cd E:\crescentsphere\fatoora
-powershell -ExecutionPolicy Bypass -File .\scripts\package-vps-images.ps1
-```
-
-The command builds the Django control-plane, frontend, Rust application runtime,
-and isolated Rust ZATCA runtime images locally and writes a candidate archive
-under `dist/`. The archive contains **release tags only**; loading it cannot
-overwrite current production images. A manifest records the exact image IDs.
-
-Transfer all four release files:
-
-```powershell
-scp .\dist\cs-fatoora-images-release-<commit>.tar deploy@VPS:/srv/apps/cs-fatoora/releases/
-scp .\dist\cs-fatoora-images-release-<commit>.tar.sha256 deploy@VPS:/srv/apps/cs-fatoora/releases/
-scp .\dist\cs-fatoora-images-release-<commit>.manifest.json deploy@VPS:/srv/apps/cs-fatoora/releases/
-scp .\dist\cs-fatoora-images-release-<commit>.manifest.json.sha256 deploy@VPS:/srv/apps/cs-fatoora/releases/
-```
-
-No application build runs on the production VPS.
-
-### Alternative: build and deploy directly on the VPS
-
-Building away from production is preferred, but a low-traffic deployment can
-build directly on this VPS. For the normal VPS workflow, use the single guarded
-entrypoint:
+On Debian or Ubuntu, install the supporting tools and create the deployment
+directory. Replace `deploy` with the UID 1000 account on your VPS.
 
 ```bash
+sudo apt-get update
+sudo apt-get install -y git python3 openssl age curl
+sudo install -d -o deploy -g "$(id -gn deploy)" -m 750 /srv/apps/cs-fatoora
+```
+
+In the deployment account, use a read-only GitHub deploy key if the repository
+requires authentication. Clone once or pull in the existing checkout.
+
+```bash
+# First clone only
+git clone --branch main --single-branch git@github.com:webXazim/fatoora.git /srv/apps/cs-fatoora/current
+
 cd /srv/apps/cs-fatoora/current
+git pull --ff-only origin main
 git status --short
-bash scripts/deploy-production.sh
+id -u
+docker compose version
+docker info --format '{{.ServerVersion}}'
+install -d -m 700 ../temp
 ```
 
-The script requires a clean Git checkout, but `.env.production` is intentionally
-gitignored and may be changed before the command. It validates the environment,
-builds `release-<commit>` candidate images, runs the final release gate, promotes
-those exact IDs, backs up/migrates, recreates application containers with the
-current environment, verifies running image IDs, and performs deep/public health
-checks. A normal `.env.production` edit is consumed by this same command. If `DB_PASSWORD` changed, the script backs up the existing release first, rotates the PostgreSQL role password in place, verifies the new credential, and continues automatically. `DB_NAME` and `DB_USER` remain explicit database-migration operations and are not renamed by an ordinary deploy. Do not run concurrent builds on the 4 GB-class server.
+The production deployment requires a clean Git checkout. The private
+configuration, secrets, SDK files and release artifacts are Git-ignored.
 
-The lower-level build/gate/promote scripts remain available for offline-image and
-final-cutover workflows, but they are not required for an ordinary direct VPS
-deployment.
+## 2. Stage the ZATCA SDK
 
-## 2. Prepare the isolated VPS directory
+Get the official Java SDK ZIP **238 / R3.4.8** and accept the download terms.
+The production image build verifies the archive and extracts the approved SDK
+files into its local build context. [FATOORA Developer Portal](https://sandbox.zatca.gov.sa/downloadSDK)
 
-Clone the repository using a dedicated read-only GitHub deploy key:
+From the Windows development machine, substitute your VPS hostname and deploy
+account in the `scp` destination. Adjust the ZIP path if yours is stored elsewhere.
+
+```powershell
+scp E:/crescentsphere/temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/cs-fatoora/temp/
+```
+
+On the VPS, from `/srv/apps/cs-fatoora/current`, verify the staged ZIP.
 
 ```bash
-sudo install -d -o deploy -g deploy -m 750 /srv/apps/cs-fatoora
-export FATOORA_REPOSITORY_URL=git@github.com:OWNER/REPOSITORY.git
-git clone --branch main --single-branch "$FATOORA_REPOSITORY_URL" /srv/apps/cs-fatoora/current
-mkdir -p /srv/apps/cs-fatoora/current/secrets /srv/apps/cs-fatoora/current/backups /srv/apps/cs-fatoora/releases
-chmod 700 /srv/apps/cs-fatoora/current/secrets /srv/apps/cs-fatoora/current/backups
+printf '%s  %s\n' \
+  '91d079b4a6c21c8ed7fb6ec434227409537119cae8b74de34dc150f91793d1f6' \
+  '../temp/zatca-einvoicing-sdk-Java-238-R3.4.8.zip' | sha256sum --check -
 ```
 
-Install the backup dependency:
+## 3. Generate .env.production and add private inputs
+
+Create a remotely managed Cloudflare Tunnel for the Fatoora hostname and set
+its origin service URL to `http://frontend:8080`. Keep the raw tunnel token
+ready for the hidden prompt.
+
+On a secure workstation, generate an `age` identity for encrypted backups.
+Store the private file securely off the VPS and copy the printed public
+`age1...` recipient into the setup prompt.
 
 ```bash
-sudo apt update
-sudo apt install -y age
+umask 077
+age-keygen -o cs-fatoora-backup.agekey
+age-keygen -y cs-fatoora-backup.agekey
 ```
 
-Do not open another firewall port. CS Fatoora does not use ports 80, 443, 8081, or
-8087 on the host.
-
-## 3. Create the Cloudflare tunnel
-
-In Cloudflare, create a remotely managed tunnel named `cs-fatoora-production`.
-Create one public hostname for the CS Fatoora domain and set its service URL to:
-
-```text
-http://frontend:8080
-```
-
-Copy only the tunnel token into:
-
-```text
-/srv/apps/cs-fatoora/current/secrets/cloudflare-tunnel-token
-```
-
-Then protect it:
-
-```bash
-chmod 600 /srv/apps/cs-fatoora/current/secrets/cloudflare-tunnel-token
-```
-
-The token is a credential. Never commit it, paste it into logs, or place it on
-the command line. Rotate it in Cloudflare after suspected disclosure.
-
-## 4. Configure production secrets
+On the VPS, run setup and enter your actual Cloudflare hostname when prompted
+by the shell command below.
 
 ```bash
 cd /srv/apps/cs-fatoora/current
-python3 scripts/configure-vps.py --domain fatoora.example.com
+read -r -p 'Fatoora hostname (without https://): ' FATOORA_DOMAIN
+sh manage setup --domain "$FATOORA_DOMAIN"
+sh manage preflight --config-only
 ```
 
-The setup script derives hostname/HTTPS values, pins Cloudflared, generates the
-application/database secrets, sets mode 600, and privately prompts for SMTP, the
-verified sender, backup public recipient, and Cloudflare tunnel token. It also
-records the deploy account UID/GID so the non-root Cloudflared process can read
-its private file-backed token. Generate the mandatory RS256 JWT pair separately
-with `./scripts/generate-jwt-rs256-keypair.sh` and merge its `env.fragment` into
-`.env.production`. Press Enter for an external value you do not have yet; the
-setup script prints the exact remaining checklist and is safe to rerun.
-Application image names are fixed and do not belong in this file.
+Setup generates Django, database, MFA, delivery and ZATCA encryption keys and
+an RS256 JWT keypair. It writes `.env.production` with mode 600 and prompts for
+the following inputs.
 
-Create an `age` identity on an offline workstation, keep its private key off the
-VPS, and put only its public `age1...` recipient in `BACKUP_AGE_RECIPIENT`.
+- CS Mailer production sending key and a verified From address
+- Public `age` backup recipient
+- Bank transfer instructions for the default invoice payment workflow
+- Raw Cloudflare Tunnel token
+- A new ZATCA SoftHSM user PIN that you can re-enter during token initialization
 
-Real ZATCA Phase 2 transport remains disabled by default. Do not set
-`ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT=true` until the project release gate and the
-business-specific production acceptance checklist have passed.
+Keep the SoftHSM user PIN in secure custody alongside your recovery materials.
+Setup stores it in the private, Git-ignored `secrets/zatca-pkcs11-pin` file.
+The tunnel token goes in `secrets/cloudflare-tunnel-token`. If you skip an
+input, rerun setup after you have it. Existing keys and token files are reused.
+After editing deployment settings in `.env.production`, rerun preflight.
 
-## 5. Load, qualify, and deploy
+## 4. Deploy and verify
 
-For a direct VPS build and deployment, the normal command is:
+On a fresh deployment with Phase 2 enabled, initialize its signing token once.
 
 ```bash
-cd /srv/apps/cs-fatoora/current
-bash scripts/deploy-production.sh
+sh manage deploy --initialize-signing
 ```
 
-This path builds, gates, promotes, applies `.env.production`, migrates and health-checks in one guarded operation.
+The token initializer prompts for a separate security officer PIN and the same
+user PIN you supplied in setup. Keep both in secure custody. If you already
+initialized the token and are resuming a deployment, run `sh manage deploy`.
 
-For an archive built elsewhere (advanced/manual release path):
-
-```bash
-cd /srv/apps/cs-fatoora/current
-bash scripts/load-vps-images.sh /srv/apps/cs-fatoora/releases/cs-fatoora-images-release-<commit>.tar
-bash scripts/final-release-gate.sh <commit>
-```
-
-Neither path changes production tags yet.
-
-Before the first final cutover, create and restore a real encrypted backup,
-perform the guarded recovery drill on staging, generate/review the native
-renderer corpus, and (when Phase 2 is enabled) pass the recent Rust ZATCA
-sandbox/simulation regression audit. See `FINAL_CUTOVER.md`.
-
-Then perform the explicit final cutover:
+Deploy builds the four application images, runs preflight and an isolated
+PostgreSQL migration rehearsal against the candidate, promotes the validated
+images, then migrates and starts the application. It checks the running image
+IDs and public HTTPS readiness.
 
 ```bash
-export DOCGEN_FINAL_CUTOVER=I_ACCEPT_FINAL_PRODUCTION_CUTOVER
-bash scripts/final-cutover.sh <commit>
-```
-
-The cutover re-runs the candidate gate, promotes the exact validated image IDs,
-preserves the previous four-image set as `:previous`, runs the normal deployment
-(which creates another encrypted pre-deploy backup), then requires the deep
-PostgreSQL/JetStream audit and public latency smoke to pass before the release
-manifest is marked complete.
-
-## 6. Verify and operate
-
-```bash
+sh manage preflight
 docker compose --env-file .env.production -f docker-compose.vps.yml ps
-docker compose --env-file .env.production -f docker-compose.vps.yml logs --tail=100 web rust-api rust-worker rust-worker-renderer cloudflared
-docker stats --no-stream
-curl -fsS https://YOUR_DOCGEN_DOMAIN/readyz
+curl -fsS "https://${FATOORA_DOMAIN}/readyz"
 ```
 
-Create and copy an encrypted backup off the VPS:
+If a service needs investigation, inspect the specific service logs.
+
+```bash
+docker compose --env-file .env.production -f docker-compose.vps.yml \
+  logs --tail=100 web rust-api rust-worker-renderer rust-worker-zatca-orchestrator cloudflared
+```
+
+The production template leaves live ZATCA transport disabled. Before enabling
+it, complete connected testing and the per-business production acceptance
+checks. Configure the target environment's trust material, validate the enabled
+invoice lanes, and verify the applicable clearance and reporting flows.
+[Phase 2 live cutover](ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md) ·
+[Go-live acceptance](PHASE2_GO_LIVE_ACCEPTANCE.md)
+
+## 5. Backups and updates
+
+Create an encrypted backup and copy it to secure off-host storage. Keep the
+backup-time signing PIN separately for recovery.
 
 ```bash
 bash scripts/vps-backup.sh
 ```
 
-Rehearse the encrypted restore before enabling scheduled backups:
+Test the archive on an isolated recovery host with the same release images.
+After a successful restore rehearsal, install the daily backup and five-minute
+health timers on the production VPS.
 
 ```bash
-bash scripts/vps-restore-rehearsal.sh backups/cs-fatoora-system-<stamp>.tar.gz.age /secure/offline-age-key.txt
 sudo DOCGEN_APP_DIR=/srv/apps/cs-fatoora/current bash scripts/install-ops-timers.sh
 ```
 
-The `.age` file is unusable without the offline private key. The health timer
-runs the deep runtime audit every five minutes; the backup timer runs daily.
+For regular releases, pull and redeploy from the same checkout. The deploy
+script backs up an existing deployment before migrations.
 
-## Updates and rollback
+```bash
+cd /srv/apps/cs-fatoora/current
+git pull --ff-only origin main
+sh manage deploy
+```
 
-For every later release, preserve the same candidate/gate/promote model. Never
-load or build an archive that embeds `:production` tags.
-
-If a promoted release fails and the schema remains compatible:
+For offline image packaging, recovery rehearsal, and coordinated maintenance
+cutover, see [Final cutover](FINAL_CUTOVER.md). If the previous images remain
+compatible with the current database schema, restore the previous image set
+with the rollback command.
 
 ```bash
 DOCGEN_ROLLBACK_CONFIRM=ROLL_BACK_TO_PREVIOUS_IMAGES \
   bash scripts/rollback-production.sh
 ```
 
-The script restores all four `:previous` images together. It deliberately does
-not reverse migrations. If schema compatibility is uncertain, restore the
-encrypted pre-deployment PostgreSQL/media backup under maintenance instead of
-attempting a partial image rollback.
+Use the encrypted pre-deployment backup for recovery when the database schema
+is incompatible with the previous release.

@@ -151,6 +151,8 @@ impl GenerationError {
 #[derive(Debug, FromRow)]
 struct DocumentGateRow {
     document_mode: String,
+    is_locked: bool,
+    phase1_frozen: bool,
     document_status: String,
     compliance_status: Option<String>,
     invoice_profile: Option<String>,
@@ -252,7 +254,8 @@ async fn enqueue_render_job_with_options(
 
     let document = sqlx::query_as::<_, DocumentGateRow>(
         r#"
-        SELECT d.document_mode, d.status AS document_status, zr.compliance_status, zr.invoice_profile, d.updated_at
+        SELECT d.document_mode, d.is_locked, d.status AS document_status, zr.compliance_status, zr.invoice_profile, d.updated_at,
+               COALESCE(zr.phase_level='phase1' AND zr.is_immutable AND zr.canonical_payload ? 'issued_at', FALSE) AS phase1_frozen
         FROM documents_document d
         LEFT JOIN zatca_zatcadocumentrecord zr ON zr.document_id=d.id
         WHERE d.id = $1 AND d.business_id = $2
@@ -288,6 +291,10 @@ async fn enqueue_render_job_with_options(
             tx.rollback().await?;
             return Err(GenerationError::Phase2NotSupported);
         }
+    } else if !preview_only && (!document.is_locked || !document.phase1_frozen || requested_format != "pdf") {
+        return Err(GenerationError::InvalidRequest(
+            "Issue the Phase 1 invoice or note before requesting its final PDF.".into(),
+        ));
     }
 
     if let Some(existing) = sqlx::query_as::<_, ExistingReceiptRow>(

@@ -14,6 +14,8 @@ export type BusinessProfileServerSnapshot = {
 type BusinessProfileWrite = {
   expected_revision: number;
   legal_name: string;
+  legal_name_ar?: string;
+  registered_address?: string;
   display_name: string;
   commercial_registration_number: string;
   vat_number: string;
@@ -32,6 +34,8 @@ function payload(profile: BusinessProfileSettings, expectedRevision: number): Bu
   return {
     expected_revision: expectedRevision,
     legal_name: profile.legalName,
+    legal_name_ar: profile.legalNameAr,
+    registered_address: profile.registeredAddress,
     display_name: profile.displayName,
     commercial_registration_number: profile.crNumber,
     vat_number: profile.vatNumber,

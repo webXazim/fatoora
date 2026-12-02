@@ -101,9 +101,9 @@ For a VPS source build, transfer the pinned official archive separately from
 Git. From the Windows build machine, after confirming the local ZIP hash:
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 .\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip).Hash.ToLowerInvariant()
+(Get-FileHash -Algorithm SHA256 ..\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip).Hash.ToLowerInvariant()
 ssh deploy@VPS 'install -d -m 700 /srv/apps/cs-fatoora/temp'
-scp .\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/cs-fatoora/temp/
+scp ..\temp\zatca-einvoicing-sdk-Java-238-R3.4.8.zip deploy@VPS:/srv/apps/cs-fatoora/temp/
 ```
 
 The hash must be

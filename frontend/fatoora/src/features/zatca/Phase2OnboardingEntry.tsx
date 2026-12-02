@@ -32,6 +32,7 @@ export default function Phase2OnboardingEntry({ business, selectedProfile, branc
     enable: { icon: ShieldCheck, title: "Review and enable invoicing", detail: "Review the final connection and readiness checks before sending real invoices.", items: ["Confirm the production credential is active", "Complete the test and readiness requirements", "Approve production use in Production Controls"], label: "Review final setup", action: onOpenSetup, allowed: canManage },
   }[progress.next.key];
   const Icon = content.icon;
+  const title = progress.ready ? "Production invoicing is ready" : content.title;
   const nextIndex = progress.stages.findIndex((stage) => stage.key === progress.next.key);
   const waiting = loading || Boolean(setupError);
 
@@ -48,10 +49,10 @@ export default function Phase2OnboardingEntry({ business, selectedProfile, branc
     <section className="ui-v2-zatca-onboarding__next" aria-busy={loading}>
       <div className="ui-v2-zatca-onboarding__icon"><Icon size={24} /></div>
       <div className="ui-v2-zatca-onboarding__copy">
-        <span className="ui-v2-eyebrow">Step {nextIndex + 1} of {progress.stages.length}</span>
-        <h2 className="ui-v2-title-md">{content.title}</h2>
-        <p className="ui-v2-body">{content.detail}</p>
-        <ul>{content.items.map((item) => <li key={item}>{item}</li>)}</ul>
+        <span className="ui-v2-eyebrow">{progress.ready ? "Setup complete" : `Step ${nextIndex + 1} of ${progress.stages.length}`}</span>
+        <h2 className="ui-v2-title-md">{title}</h2>
+        <p className="ui-v2-body">{progress.ready ? "Review this invoicing unit’s connection and readiness." : content.detail}</p>
+        {!progress.ready ? <ul>{content.items.map((item) => <li key={item}>{item}</li>)}</ul> : null}
         {progress.next.key === "connect" ? <a className="ui-v2-zatca-onboarding__portal" href="https://fatoora.zatca.gov.sa/" target="_blank" rel="noopener noreferrer">Open FATOORA <ExternalLink size={14} /></a> : null}
         {setupError ? <div className="ui-v2-zatca-security-note" role="alert"><CircleAlert size={15} /><span>{setupError} Refresh progress to try again.</span></div> : null}
         <div className="ui-v2-zatca-actions-cluster"><PrototypeButton variant="primary" onClick={content.action} disabled={waiting || !content.allowed}>{loading ? "Checking progress…" : content.label}<ArrowRight size={15} /></PrototypeButton></div>
@@ -60,7 +61,7 @@ export default function Phase2OnboardingEntry({ business, selectedProfile, branc
     </section>
     <div className="ui-v2-zatca-onboarding__footer">
       <span>{progress.completed} of {progress.stages.length} steps complete · Progress is saved automatically.</span>
-      <button type="button" onClick={onOpenSimulation}>Want to test first? Open simulation <ArrowRight size={13} /></button>
+      <button type="button" onClick={onOpenSimulation}>Open simulation <ArrowRight size={13} /></button>
     </div>
   </div>;
 }

@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from apps.common.admin import RuntimeEvidenceAdminMixin
+
 from .models import (
     ZatcaDocumentRecord,
     ZatcaCredentialLifecycleEvent,
@@ -61,7 +63,7 @@ def switch_to_production_live_runtime(modeladmin, request, queryset):
 
 
 @admin.register(ZatcaDocumentRecord)
-class ZatcaDocumentRecordAdmin(admin.ModelAdmin):
+class ZatcaDocumentRecordAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = (
         "document",
         "business",
@@ -189,7 +191,7 @@ class ZatcaPhase2RuntimeControlAdmin(admin.ModelAdmin):
 
 
 @admin.register(ZatcaSubmissionAttempt)
-class ZatcaSubmissionAttemptAdmin(admin.ModelAdmin):
+class ZatcaSubmissionAttemptAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = ("record", "business", "action", "status", "transport_executor", "http_status_code", "retry_count", "submitted_at", "completed_at")
     list_filter = ("action", "status", "http_status_code", "submitted_at", "completed_at", "created_at")
     search_fields = (
@@ -208,7 +210,7 @@ class ZatcaSubmissionAttemptAdmin(admin.ModelAdmin):
 
 
 @admin.register(ZatcaEGSSequence)
-class ZatcaEGSSequenceAdmin(admin.ModelAdmin):
+class ZatcaEGSSequenceAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = (
         "business", "profile", "latest_invoice_counter_value",
         "reservation_record", "reservation_expires_at",
@@ -225,7 +227,7 @@ class ZatcaEGSSequenceAdmin(admin.ModelAdmin):
 
 
 @admin.register(ZatcaReportingJob)
-class ZatcaReportingJobAdmin(admin.ModelAdmin):
+class ZatcaReportingJobAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = ("record", "business", "status", "first_due_at", "next_attempt_at", "attempt_count", "updated_at")
     list_filter = ("status", "first_due_at", "next_attempt_at", "created_at")
     search_fields = ("record__document__document_number", "business__name", "last_error")
@@ -235,7 +237,7 @@ class ZatcaReportingJobAdmin(admin.ModelAdmin):
 
 
 @admin.register(ZatcaProductionCutoverApproval)
-class ZatcaProductionCutoverApprovalAdmin(admin.ModelAdmin):
+class ZatcaProductionCutoverApprovalAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = (
         "business",
         "profile",
@@ -260,7 +262,7 @@ class ZatcaProductionCutoverApprovalAdmin(admin.ModelAdmin):
 
 
 @admin.register(ZatcaTransportExchange)
-class ZatcaTransportExchangeAdmin(admin.ModelAdmin):
+class ZatcaTransportExchangeAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = ("submission_attempt", "engine_attempt_number", "environment", "action", "state", "http_status_code", "retryable", "started_at", "completed_at")
     list_filter = ("environment", "action", "state", "retryable", "remote_severity")
     search_fields = ("submission_attempt__id", "engine_job__id", "external_reference", "remote_status", "remote_error_code", "remote_message")
@@ -270,7 +272,7 @@ class ZatcaTransportExchangeAdmin(admin.ModelAdmin):
 
 
 @admin.register(ZatcaOrchestrationRun)
-class ZatcaOrchestrationRunAdmin(admin.ModelAdmin):
+class ZatcaOrchestrationRunAdmin(RuntimeEvidenceAdminMixin, admin.ModelAdmin):
     list_display = (
         "record", "business", "profile", "state", "reserved_invoice_counter_value",
         "transport_attempt", "started_at", "completed_at", "updated_at",

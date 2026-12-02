@@ -146,7 +146,7 @@ export default function DocumentOutputsPanel({ document, editable, readOnly = fa
       {feedback ? <div className="ui-v2-builder-notice"><strong>{feedback}</strong></div> : null}
 
       <div className="ui-v2-doc-output-grid">
-        {(["pdf", "docx"] as PreviewDocumentFormat[]).map((format) => {
+        {((outputs.latestDocx ? ["pdf", "docx"] : ["pdf"]) as PreviewDocumentFormat[]).map((format) => {
           const artifact = format === "pdf" ? outputs.latestPdf : outputs.latestDocx;
           const busy = outputs.generating && outputs.generatingFormat === format;
           return (
@@ -158,7 +158,7 @@ export default function DocumentOutputsPanel({ document, editable, readOnly = fa
                 <small>{artifactDate(artifact)}</small>
               </div>
               <div className="ui-v2-doc-output-card__actions">
-                <PrototypeButton size="sm" variant="secondary" disabled={readOnly || outputs.generating || ["cancelled", "void"].includes(String(document.status).toLowerCase())} onClick={() => { void generate(format); }}>{busy ? "Generating…" : artifact ? "Regenerate" : "Generate"}</PrototypeButton>
+                {format === "pdf" && !artifact ? <PrototypeButton size="sm" variant="secondary" disabled={readOnly || outputs.generating || ["cancelled", "void"].includes(String(document.status).toLowerCase())} onClick={() => { void generate(format); }}>{busy ? "Generating…" : editable ? "Issue & create PDF" : "Create PDF"}</PrototypeButton> : null}
                 {artifact ? <PrototypeButton size="sm" variant="quiet" disabled={outputs.downloading} onClick={() => { void downloadArtifact(artifact, format); }}><Download size={14} /> Download</PrototypeButton> : null}
               </div>
             </article>

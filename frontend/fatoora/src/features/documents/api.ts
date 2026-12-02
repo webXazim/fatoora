@@ -847,9 +847,9 @@ export type GeneratedDocumentOutput = {
   requested_format: PreviewDocumentFormat;
 };
 
-export const generateDocumentOutputApi = async (id: string, requestedFormat: PreviewDocumentFormat): Promise<GeneratedDocumentOutput> => {
+export const generateDocumentOutputApi = async (id: string, requestedFormat: PreviewDocumentFormat, revision?: string): Promise<GeneratedDocumentOutput> => {
   const response = await apiClient.post(`documents/${id}/generate/`, { requested_format: requestedFormat }, {
-    headers: { "Idempotency-Key": newMutationKey(`document-output-${requestedFormat}`) },
+    headers: { "Idempotency-Key": newMutationKey(`document-output-${requestedFormat}`), ...(revision ? { "If-Match": revision } : {}) },
   });
   const payload = response.data;
   const runtimeGeneration = isRecord(payload) && isRecord(payload.runtime_generation) ? payload.runtime_generation : null;

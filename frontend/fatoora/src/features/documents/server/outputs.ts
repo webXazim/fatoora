@@ -108,7 +108,7 @@ export function useGeneralDocumentOutputs(document?: Document) {
 
   const generateMutation = useMutation<Awaited<ReturnType<typeof generateDocumentOutputApi>>, BackendRequestError, PreviewDocumentFormat>({
     mutationFn: async (format) => {
-      try { return await generateDocumentOutputApi(documentId, format); }
+      try { return await generateDocumentOutputApi(documentId, format, document?.updated_at); }
       catch (error) { throw normalizeMutationError(error); }
     },
     onSuccess: async (result) => { await invalidateOutputs(result.document); },

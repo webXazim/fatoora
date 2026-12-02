@@ -1,7 +1,7 @@
 type InvoiceItem = { description: string; quantity: number; unitPrice: number; discount: number; discountType?: string; vatRate: number };
 export type VatInvoiceValidationInput = {
-  number: string; issueDate: string; dueDate: string; currency: string; customer: string;
-  customerAvailable: boolean; sellerAvailable: boolean;
+  issueDate: string; dueDate: string; currency: string; customer: string;
+  customerAvailable: boolean; customerOptional?: boolean; sellerAvailable: boolean;
   items: readonly InvoiceItem[]; total: number; taxIssues?: readonly string[];
 };
 const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -9,14 +9,13 @@ const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Numbe
 /** One quiet readiness check for autosave and explicit invoice actions. */
 export function vatInvoiceValidationIssues(input: VatInvoiceValidationInput): string[] {
   const issues: string[] = [];
-  if (!input.number.trim()) issues.push("Invoice number: enter an invoice number.");
   if (!validDate(input.issueDate)) issues.push("Issue date: enter a valid date.");
   if (input.dueDate && !validDate(input.dueDate)) issues.push("Due date: enter a valid date or leave it blank.");
   else if (input.dueDate && validDate(input.issueDate) && input.dueDate < input.issueDate) issues.push("Due date: must be on or after the issue date.");
   if (!/^[A-Z]{3}$/.test(input.currency)) issues.push("Currency: select a valid currency.");
   if (!input.sellerAvailable) issues.push("Seller: select an available seller or use the business profile.");
-  if (!input.customer) issues.push("Customer: select a customer.");
-  else if (!input.customerAvailable) issues.push("Customer: this party is unavailable. Select an active customer.");
+  if (!input.customer && !input.customerOptional) issues.push("Customer: select a customer.");
+  else if (input.customer && !input.customerAvailable) issues.push("Customer: this party is unavailable. Select an active customer.");
   if (!input.items.length) issues.push("Items: add at least one item.");
   input.items.forEach((item, index) => {
     const label = `Item ${index + 1}`;

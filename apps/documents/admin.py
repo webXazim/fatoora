@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.utils import timezone
+from apps.common.admin import RuntimeEvidenceAdminMixin
 
 from .models import (
     BusinessAccount,
@@ -62,7 +62,7 @@ class LetterheadDefaultAdmin(UUIDAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(DocumentOutputPreference)
-class DocumentOutputPreferenceAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentOutputPreferenceAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("document", "paper_layout", "letterhead_selection", "letterhead_profile", "letterhead_version", "verification_footer", "paper_size", "orientation", "locked_at")
     list_filter = ("paper_layout", "letterhead_selection", "verification_footer", "paper_size", "orientation", "locked_at")
     search_fields = ("document__document_number", "document__title", "letterhead_profile__name")
@@ -160,23 +160,8 @@ class DocumentSequenceAdmin(UUIDAdminMixin, admin.ModelAdmin):
     actions = (activate_sequences, deactivate_sequences)
 
 
-@admin.action(description="Lock selected documents")
-def lock_documents(modeladmin, request, queryset):
-    queryset.update(is_locked=True)
-
-
-@admin.action(description="Unlock selected documents")
-def unlock_documents(modeladmin, request, queryset):
-    queryset.update(is_locked=False)
-
-
-@admin.action(description="Archive selected documents")
-def archive_documents(modeladmin, request, queryset):
-    queryset.filter(archived_at__isnull=True).update(archived_at=timezone.now())
-
-
 @admin.register(Document)
-class DocumentAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = (
         "document_number",
         "title",
@@ -222,12 +207,11 @@ class DocumentAdmin(UUIDAdminMixin, admin.ModelAdmin):
         "archived_at",
     )
     inlines = (DocumentAttachmentInline, DocumentArtifactInline, DocumentStatusHistoryInline)
-    actions = (lock_documents, unlock_documents, archive_documents)
     date_hierarchy = "created_at"
 
 
 @admin.register(DocumentAttachment)
-class DocumentAttachmentAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentAttachmentAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("original_filename", "document", "label", "mime_type", "size_bytes", "is_public_verification_visible", "recipient_download_enabled", "created_at")
     list_filter = ("mime_type", "is_public_verification_visible", "recipient_download_enabled", "created_at")
     search_fields = ("original_filename", "label", "mime_type", "checksum", "document__document_number", "created_by__username", "created_by__email")
@@ -243,7 +227,7 @@ class DocumentUploadPolicyAdmin(UUIDAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(DocumentArtifact)
-class DocumentArtifactAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentArtifactAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("document", "kind", "version", "mime_type", "size_bytes", "created_by", "created_at")
     list_filter = ("kind", "mime_type", "created_at")
     search_fields = ("document__document_number", "document__title", "checksum", "mime_type", "created_by__username", "created_by__email")
@@ -251,7 +235,7 @@ class DocumentArtifactAdmin(UUIDAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(DocumentGenerationRun)
-class DocumentGenerationRunAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentGenerationRunAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("document", "requested_format", "status", "orchestrator", "generator_version", "duration_ms", "started_at", "finished_at")
     list_filter = ("status", "requested_format", "orchestrator", "renderer_contract_version", "generator_version", "started_at", "finished_at", "created_at")
     search_fields = ("document__document_number", "document__title", "generator_version", "orchestrator", "renderer_contract_version", "engine_job__id", "checksum", "error_code", "error_message")
@@ -260,7 +244,7 @@ class DocumentGenerationRunAdmin(UUIDAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(DocumentRelation)
-class DocumentRelationAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentRelationAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("from_document", "relation_type", "to_document", "created_by", "created_at")
     list_filter = ("relation_type", "created_at")
     search_fields = ("from_document__document_number", "to_document__document_number", "notes", "created_by__username", "created_by__email")
@@ -268,7 +252,7 @@ class DocumentRelationAdmin(UUIDAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(DocumentMoneyEntry)
-class DocumentMoneyEntryAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentMoneyEntryAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("document", "business", "entry_type", "direction", "status", "amount", "currency", "entry_date", "posted_at")
     list_filter = ("entry_type", "direction", "status", "currency", "entry_date", "posted_at", "voided_at", "created_at")
     search_fields = ("document__document_number", "business__name", "reference", "payment_method", "notes", "created_by__username", "created_by__email")
@@ -277,7 +261,7 @@ class DocumentMoneyEntryAdmin(UUIDAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(DocumentStatusHistory)
-class DocumentStatusHistoryAdmin(UUIDAdminMixin, admin.ModelAdmin):
+class DocumentStatusHistoryAdmin(RuntimeEvidenceAdminMixin, UUIDAdminMixin, admin.ModelAdmin):
     list_display = ("document", "from_status", "to_status", "changed_by", "created_at")
     list_filter = ("from_status", "to_status", "created_at")
     search_fields = ("document__document_number", "document__title", "changed_by__username", "changed_by__email", "reason")

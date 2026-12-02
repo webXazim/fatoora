@@ -1,6 +1,7 @@
 import { ChevronDown, LoaderCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { useBusinessProfile } from "../../features/business-admin/server/profile";
 import { useGeneralDocumentsRegister, useGeneralDocumentsSummary } from "../../features/documents/server";
 import { useGeneralDocumentDeletion } from "../../features/documents/server/deletion";
 import type { DocumentReadRow } from "../../features/documents/server/types";
@@ -11,7 +12,7 @@ import PrototypeStatus from "../components/PrototypeStatus";
 import { prototypeDocuments, type PrototypeDocumentEnvironment } from "../fixtures/documents";
 
 type StatusFilter = "All" | "Draft" | "Issued" | "Attention";
-type Props = { environment?: PrototypeDocumentEnvironment; businessName: string; onOpenDocument?: (documentId: string, definitionCode: string) => void; onViewDocument?: (documentId: string) => void };
+type Props = { environment?: PrototypeDocumentEnvironment; businessName: string; businessId?: string; onManageSeller?: () => void; onOpenDocument?: (documentId: string, definitionCode: string) => void; onViewDocument?: (documentId: string) => void };
 
 const generalTypeOptions = [
   { value: "", label: "All types" },
@@ -33,13 +34,16 @@ function backendStatusFor(filter: StatusFilter): string | undefined {
   return undefined;
 }
 
-export default function DocumentsRegisterPrototype({ environment = "general", businessName, onOpenDocument, onViewDocument }: Props) {
+export default function DocumentsRegisterPrototype({ environment = "general", businessName, businessId, onManageSeller, onOpenDocument, onViewDocument }: Props) {
   const deletion = useGeneralDocumentDeletion();
   const [search, setSearch] = useState("");
   const [serverSearch, setServerSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("All");
   const [type, setType] = useState("");
   const isZatca = environment === "zatca";
+  const profile = useBusinessProfile(businessId, Boolean(onManageSeller) && !isZatca);
+  const seller = profile.data?.profile;
+  const sellerNeedsSetup = Boolean(seller && (!seller.legalName.trim() || !/^3\d{13}3$/.test(seller.vatNumber.trim()) || !seller.registeredAddress?.trim()));
 
   useEffect(() => {
     const timer = window.setTimeout(() => setServerSearch(search.trim()), 250);
@@ -97,8 +101,12 @@ export default function DocumentsRegisterPrototype({ environment = "general", bu
   return (
     <>
       <div className="ui-v2-page-header ui-v2-doc-page-header">
-        <div className="ui-v2-page-header__copy"><span className="ui-v2-eyebrow">{isZatca ? "ZATCA Phase 2" : "General & Phase 1"}</span><h1 className="ui-v2-title-lg">{isZatca ? "Phase 2 invoices" : "Documents"}</h1><p className="ui-v2-body">{isZatca ? "Manage standard and simplified e-invoices, tax notes, clearance and reporting state." : "Create, edit, preview and download general business documents and Phase 1 VAT invoices."}</p></div>
+        <div className="ui-v2-page-header__copy"><span className="ui-v2-eyebrow">{isZatca ? "ZATCA Phase 2" : "ZATCA Phase 1"}</span><h1 className="ui-v2-title-lg">{isZatca ? "Phase 2 invoices" : "Invoices & notes"}</h1><p className="ui-v2-body">{isZatca ? "Manage standard and simplified e-invoices, tax notes, clearance and reporting state." : "Issue tax invoices and adjustment notes, or open a draft to finish it."}</p></div>
       </div>
+      {sellerNeedsSetup && onManageSeller ? <section className="ui-v2-zatca-security-note">
+        <div><strong>Complete your seller profile</strong><p>Enter the legal name, Saudi VAT number and registered address used on Phase 1 invoices.</p></div>
+        <PrototypeButton size="sm" variant="secondary" onClick={onManageSeller}>Open business profile</PrototypeButton>
+      </section> : null}
 
       <div className="ui-v2-page-stack ui-v2-doc-register-page">
         {queryError ? <PrototypeBackendErrorBanner error={queryError} onRetry={() => { void server.refetch(); }} /> : null}

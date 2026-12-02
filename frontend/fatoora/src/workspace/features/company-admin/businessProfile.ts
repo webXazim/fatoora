@@ -1,5 +1,7 @@
 export type BusinessProfileSettings = {
   legalName: string;
+  legalNameAr?: string;
+  registeredAddress?: string;
   displayName: string;
   crNumber: string;
   vatNumber: string;

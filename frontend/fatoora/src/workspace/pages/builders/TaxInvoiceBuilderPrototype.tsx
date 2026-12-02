@@ -1,3 +1,4 @@
+import { saudiDateInput } from "../../../features/zatca/invoiceTime";
 import { AlertTriangle, ArrowRight, BadgeCheck, Building2, Monitor, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -54,6 +55,7 @@ export type Phase2TaxInvoiceSubmitPayload = {
 type Props = {
   variant: TaxInvoiceVariant;
   onBack: () => void;
+  onIssued?: (id: string) => void;
   phase2PrimaryAllowed?: boolean;
   phase2PrimaryRequirement?: string;
   phase2IssuingStructure?: Phase2IssuingStructureData;
@@ -66,7 +68,7 @@ type Props = {
 };
 
 const configs = {
-  "vat-invoice": { title: "VAT Invoice", context: "VAT · SAR", compliance: null, profile: null, customerLabel: "Customer", primaryLabel: "Download PDF", documentTypeCode: null, prepayment: false },
+  "vat-invoice": { title: "VAT Invoice", context: "VAT · SAR", compliance: null, profile: null, customerLabel: "Customer", primaryLabel: "Issue & download PDF", documentTypeCode: null, prepayment: false },
   "zatca-b2b": { title: "Standard Tax Invoice", context: "Standard · Clearance · Phase 2", compliance: "Clearance", profile: "Standard", customerLabel: "Buyer", primaryLabel: "Finalize for clearance", documentTypeCode: "388", prepayment: false },
   "zatca-b2c": { title: "Simplified Tax Invoice", context: "Simplified · Reporting · Phase 2", compliance: "Reporting", profile: "Simplified", customerLabel: "Customer", primaryLabel: "Issue & queue reporting", documentTypeCode: "388", prepayment: false },
   "zatca-prepayment-b2b": { title: "Prepayment Tax Invoice", context: "Standard · Prepayment · Clearance · Phase 2", compliance: "Clearance", profile: "Standard", customerLabel: "Buyer", primaryLabel: "Finalize for clearance", documentTypeCode: "386", prepayment: true },
@@ -108,6 +110,7 @@ function focusReadinessTarget(targetId: string) {
 export default function TaxInvoiceBuilderPrototype({
   variant,
   onBack,
+  onIssued,
   phase2PrimaryAllowed = true,
   phase2PrimaryRequirement,
   phase2IssuingStructure,
@@ -126,7 +129,8 @@ export default function TaxInvoiceBuilderPrototype({
   const existingDraft = isPhase2 && existingPhase2Invoice?.documentStatus === "Draft" ? existingPhase2Invoice : undefined;
   const [draftRecordId, setDraftRecordId] = useState(existingDraft?.id ?? "");
   const [number, setNumber] = useState("");
-  const [issueDate, setIssueDate] = useState(() => phase2DateInputValue(existingDraft?.issueDate) || getLocalDateInputValue());
+  const [phase1Profile, setPhase1Profile] = useState("");
+  const [issueDate, setIssueDate] = useState(() => phase2DateInputValue(existingDraft?.issueDate) || saudiDateInput());
   const [supplyDate, setSupplyDate] = useState(() => phase2DateInputValue(existingDraft?.supplyDate) || getLocalDateInputValue());
   const [dueDate, setDueDate] = useState(() => phase2DateInputValue(existingDraft?.dueDate));
   const [currency, setCurrency] = useState(existingDraft?.currency ?? "SAR");
@@ -232,7 +236,7 @@ export default function TaxInvoiceBuilderPrototype({
     if (!generalServerDraft.productionMode || !document || document.id === hydratedGeneralDocumentId) return;
     const payload = document.input_payload ?? {};
     setNumber(document.document_number ?? "");
-    setIssueDate(document.issue_date ?? getLocalDateInputValue());
+    setIssueDate(document.issue_date ?? saudiDateInput());
     setDueDate(document.due_date ?? "");
     setCurrency(document.currency ?? "SAR");
     setSellerPartyId(document.seller_party ?? "");
@@ -252,6 +256,7 @@ export default function TaxInvoiceBuilderPrototype({
       quantityLabel: String(savedTableSettings.quantity_label ?? savedTableSettings.quantityLabel ?? firstSavedLine.unit_type ?? firstSavedLine.unitType ?? "Qty"),
       priceLabel: String(savedTableSettings.price_label ?? savedTableSettings.priceLabel ?? "Rate"),
     });
+    setPhase1Profile(payload.invoice_profile === "standard" || payload.invoice_profile === "simplified" ? payload.invoice_profile : "");
     if (Array.isArray(payload.adjustments)) setAdjustmentInputs(payload.adjustments as PreservedInvoiceAdjustmentSeed[]);
     scheduleGeneralBuilderHydration(document);
     setHydratedGeneralDocumentId(document.id);
@@ -282,18 +287,20 @@ export default function TaxInvoiceBuilderPrototype({
     prepaymentIssueDetail: selectedPrepaymentTotal > totals.total + 0.005 ? "Applied prepayments cannot exceed the invoice total." : "Each applied prepayment must remain within its unapplied available amount.",
   }) : undefined, [buyer, completeLineCount, config.documentTypeCode, currency, dueDate, exchangeRate, invoiceRows.length, issueDate, issuingBranch, issuingUnit, phase2IssuingStructure, prepaymentReady, profile, selectedPrepaymentTotal, supplyDate, taxState, totals.total, transactionFlags]);
 
-  const customerReady = Boolean(customer);
+  const customerOptional = !isPhase2 && phase1Profile === "simplified";
+  const customerReady = customerOptional || Boolean(customer);
   const generalLineItemsReady = invoiceRows.length > 0 && completeLineCount === invoiceRows.length;
   const invoiceValidationIssues = vatInvoiceValidationIssues({
-    number, issueDate, dueDate, currency, customer, items: invoiceRows, total: totals.total,
+    issueDate, dueDate, currency, customer, items: invoiceRows, total: totals.total,
+    customerOptional,
     customerAvailable: !generalServerDraft.productionMode || generalServerDraft.customerOptions.some(option => option.value === customer && Boolean(customer)),
     sellerAvailable: !sellerPartyId || phase1SellerOptions.some(option => option.value === sellerPartyId),
     taxIssues: taxState.valid ? [] : taxState.issues,
   });
   const generalContentReady = invoiceValidationIssues.length === 0;
   const contentReady = isPhase2 ? Boolean(phase2Readiness?.ready) : generalContentReady;
-  const readinessChecks = isPhase2 ? phase2Readiness?.checksPassed ?? 0 : [Boolean(number.trim()), Boolean(issueDate), customerReady, generalLineItemsReady, totals.total > 0, !dueDateError].filter(Boolean).length;
-  const readinessTotal = isPhase2 ? phase2Readiness?.checksTotal ?? 10 : 6;
+  const readinessChecks = isPhase2 ? phase2Readiness?.checksPassed ?? 0 : [Boolean(issueDate), customerReady, generalLineItemsReady, totals.total > 0, !dueDateError].filter(Boolean).length;
+  const readinessTotal = isPhase2 ? phase2Readiness?.checksTotal ?? 10 : 5;
   const readinessLabel = profile === "Simplified" ? "Ready to issue" : "Ready for clearance";
   const activeTransactionFlags = Object.entries(transactionFlags).filter(([, enabled]) => enabled).length;
 
@@ -365,6 +372,7 @@ export default function TaxInvoiceBuilderPrototype({
         sellerPartyId: sellerPartyId || null,
         buyerPartyId: customer || null,
         payload: {
+          invoice_profile: phase1Profile || undefined,
           vat_rate: invoiceRows[0]?.vatRate ?? 15,
           line_items: invoiceRows,
           table_settings: { quantity_label: tableSettings.quantityLabel, price_label: tableSettings.priceLabel },
@@ -419,8 +427,9 @@ export default function TaxInvoiceBuilderPrototype({
     try {
       const refreshed = await generateAndDownloadGeneralDocument(saved, "pdf");
       generalServerDraft.acceptServerDocument(refreshed);
+      onIssued?.(refreshed.id);
       setFeedbackTone("success");
-      setFeedback("Invoice PDF downloaded.");
+      setFeedback("Invoice issued and PDF downloaded.");
     } catch (error) {
       setFeedbackTone("warning");
       setFeedback(documentBuilderErrorMessage(normalizeBackendError(error)) || "PDF generation or download failed.");
@@ -506,11 +515,12 @@ export default function TaxInvoiceBuilderPrototype({
             {isPhase2 ? (
               <PrototypeField className="ui-v2-col-3" label="Invoice number" value="Assigned when finalized" readOnly help="The authoritative number and counter are assigned by the issuance service." />
             ) : (
-              <PrototypeField className="ui-v2-col-3" label="Invoice number" value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Auto-generated" required />
+              <PrototypeField className="ui-v2-col-3" label="Invoice number" value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Assigned on issue" />
             )}
             <PrototypeField className="ui-v2-col-3" label="Issue date" type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} help={isPhase2 ? "Issue time is captured by the issuance service at finalization." : undefined} required />
             <PrototypeField className="ui-v2-col-3" label="Due date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} error={dueDateError || undefined} />
-            <PrototypeField className="ui-v2-col-3" label="Currency" kind="select" value={currency} onChange={(event) => { setCurrency(event.target.value); if (event.target.value === "SAR") setExchangeRate(0); }} options={[{ label: "SAR — Saudi Riyal", value: "SAR" }, { label: "USD — US Dollar", value: "USD" }]} required />
+            {!isPhase2 ? <PrototypeField className="ui-v2-col-3" label="Invoice type" kind="select" value={phase1Profile} onChange={(event) => setPhase1Profile(event.target.value)} options={[{ value: "", label: "Automatic by buyer VAT" }, { value: "standard", label: "Standard tax invoice" }, { value: "simplified", label: "Simplified tax invoice" }]} /> : null}
+            <PrototypeField className="ui-v2-col-3" label="Currency" kind="select" value={currency} onChange={(event) => { setCurrency(event.target.value); if (event.target.value === "SAR") setExchangeRate(0); }} options={[{ label: "SAR — Saudi Riyal", value: "SAR" }]} required />
             <PrototypeField className="ui-v2-col-6" label="Reference / PO" value={reference} onChange={(event) => setReference(event.target.value)} />
             {currency !== "SAR" && isPhase2 ? <PrototypeField className="ui-v2-col-3" label="SAR exchange rate" type="number" min="0.000001" step="0.000001" value={exchangeRate || ""} onChange={(event) => setExchangeRate(Number(event.target.value) || 0)} help={exchangeRate > 0 ? `VAT in SAR ≈ ${(totals.vat * exchangeRate).toFixed(2)}` : "Required for tax amounts represented in SAR."} required /> : null}
             {!config.prepayment && profile === "Standard" ? <PrototypeField className="ui-v2-col-3" label="Supply date" type="date" value={supplyDate} onChange={(event) => setSupplyDate(event.target.value)} required help="Required for Standard Tax Invoices." /> : optional.has("supply-date") ? <PrototypeField className="ui-v2-col-3" label="Supply date" type="date" value={supplyDate} onChange={(event) => setSupplyDate(event.target.value)} /> : null}
@@ -592,7 +602,7 @@ export default function TaxInvoiceBuilderPrototype({
           ) : (
             <div className="ui-v2-builder-party-grid">
               <PartySelector type="business" label="Seller" value={sellerPartyId} onChange={setSellerPartyId} options={phase1SellerOptions} compact />
-              <PartySelector label={config.customerLabel} value={customer} onChange={setCustomer} options={!isPhase2 && generalServerDraft.productionMode ? generalServerDraft.customerOptions : customerOptions} compact />
+              <PartySelector label={customerOptional ? "Customer (optional)" : config.customerLabel} value={customer} onChange={setCustomer} options={generalServerDraft.productionMode ? generalServerDraft.customerOptions : customerOptions} compact />
             </div>
           )}
         </StructuredBuilderSection>

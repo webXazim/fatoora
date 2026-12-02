@@ -202,11 +202,11 @@ export default function FatooraWorkspace() {
     }
     if (activeNav === "builder" && !readOnly) {
       if (route.builderTypeId === "credit-note" || route.builderTypeId === "debit-note") {
-        return <AdjustmentBuilder key={route.builderTypeId} variant={route.builderTypeId} environment="general" onBack={backToInvoices} />;
+        return <AdjustmentBuilder key={route.builderTypeId} variant={route.builderTypeId} environment="general" onBack={backToInvoices} onIssued={openInvoice} />;
       }
-      if (route.builderTypeId === "vat-invoice") return <TaxInvoiceBuilder variant="vat-invoice" onBack={backToInvoices} />;
+      if (route.builderTypeId === "vat-invoice") return <TaxInvoiceBuilder variant="vat-invoice" onBack={backToInvoices} onIssued={openInvoice} />;
     }
-    return <InvoiceRegister businessName={business.name} onOpenDocument={(id, code) => editInvoice(code, id)} onViewDocument={openInvoice} />;
+    return <InvoiceRegister businessName={business.name} businessId={business.id} onManageSeller={business.can_manage ? () => navigate("/businesses/" + encodeURIComponent(business.id) + "/administration/profile") : undefined} onOpenDocument={(id, code) => editInvoice(code, id)} onViewDocument={openInvoice} />;
   }
 
   return <BackendRuntimeProvider mode="server" businessId={business?.id ?? null}>

@@ -144,10 +144,18 @@ impl NativeRenderer {
             if !is_zatca_tlv_base64(&frozen.qr_base64){return Err(RenderError::Invalid("Verified Phase 2 XML contains an invalid QR payload".into()));}
             Some(proof)
         }else{None};
+        let phase1_tax = source.document_mode == "general"
+            && matches!(source.definition_code.as_str(), "vat_invoice" | "credit_note" | "debit_note");
+        if phase1_tax && !request.preview_only && (source.phase1_canonical.is_none()
+            || !source.zatca_qr.as_deref().is_some_and(is_zatca_tlv_base64)
+            || !request.requested_format.trim().eq_ignore_ascii_case("pdf"))
+        {
+            return Err(RenderError::Invalid("Final Phase 1 output requires frozen issuance evidence and a valid QR code.".into()));
+        }
         if source.updated_at != request.source_updated_at {
             return Err(RenderError::SourceChanged);
         }
-        readiness::validate(&source)?;
+        readiness::validate(&source, request.preview_only)?;
         let requested_format = request.requested_format.trim().to_ascii_lowercase();
         if !matches!(requested_format.as_str(), "pdf" | "docx") {
             return Err(RenderError::Invalid("requested_format must be pdf or docx".into()));
@@ -174,7 +182,12 @@ impl NativeRenderer {
         } else {
             None
         };
-        let model = build_model(&source, &self.config.public_base_url, &output);
+        let mut model = build_model(&source, &self.config.public_base_url, &output);
+        if request.preview_only && (phase1_tax || source.document_mode.starts_with("zatca_phase2_")) {
+            model.title = format!("DRAFT · {}", model.title);
+            model.title_ar = format!("مسودة · {}", model.title_ar);
+            model.status = "draft_preview".into();
+        }
         let fonts = self.loaded_fonts().await?;
         let regular_font = fonts.regular.clone();
         let bold_font = fonts.bold.clone();
@@ -354,6 +367,7 @@ struct RenderSource {
     buyer_country: Option<String>,
     buyer_email: Option<String>,
     buyer_phone: Option<String>,
+    phase1_canonical: Option<Value>,
     zatca_qr: Option<String>,
     zatca_status: Option<String>,
     invoice_profile: Option<String>,
@@ -392,7 +406,11 @@ async fn load_source(pool: &PgPool, business_id: Uuid, document_id: Uuid) -> Res
                buyer.name AS buyer_name,buyer.name_ar AS buyer_name_ar,buyer.vat_number AS buyer_vat,
                buyer.commercial_registration_number AS buyer_cr,buyer.address AS buyer_address,buyer.city AS buyer_city,
                buyer.postal_code AS buyer_postal_code,buyer.country AS buyer_country,buyer.email AS buyer_email,buyer.phone AS buyer_phone,
-               zr.qr_code_base64 AS zatca_qr,zr.compliance_status AS zatca_status,zr.invoice_profile,zr.official_xml_hash,
+               CASE WHEN zr.phase_level='phase1' AND zr.is_immutable AND zr.canonical_payload ? 'issued_at'
+                    THEN zr.canonical_payload END AS phase1_canonical,
+               zr.qr_code_base64 AS zatca_qr,zr.compliance_status AS zatca_status,
+               COALESCE(zr.invoice_profile, CASE WHEN d.document_mode='general' THEN d.normalized_payload->>'invoice_profile' END) AS invoice_profile,
+               zr.official_xml_hash,
                t.name AS template_name,tv.version::int AS template_version_number,tv.variables_manifest AS template_manifest
         FROM documents_document d
         JOIN documents_documentdefinition def ON def.id=d.definition_id
@@ -572,6 +590,11 @@ fn build_model(source: &RenderSource, public_base_url: &str, output: &OutputSpec
         let supplier=if source.seller_name.is_some() || source.seller_legal_name.is_some() { seller } else { buyer.clone() };
         (if selected_buyer { buyer } else { business }, supplier)
     } else { (seller, buyer) };
+    let (seller, buyer) = if let Some(canonical) = &source.phase1_canonical {
+        (phase1_party(&canonical["seller"]), phase1_party(&canonical["buyer"]))
+    } else {
+        (seller, buyer)
+    };
     let lines = extract_lines(&map);
     let adjustments = extract_adjustments(&map, &source.currency);
     let mut totals = vec![];
@@ -610,6 +633,9 @@ fn build_model(source: &RenderSource, public_base_url: &str, output: &OutputSpec
     };
     let verification_footer = output.verification_footer.clone();
     let letterhead = output.is_letterhead();
+    let simplified_phase1_invoice = source.definition_code == "vat_invoice"
+        && source.document_mode == "general"
+        && source.invoice_profile.as_deref() == Some("simplified");
     let mut model=PresentationModel {
         payload: payload.clone(),
         builder_fields: {
@@ -624,8 +650,8 @@ fn build_model(source: &RenderSource, public_base_url: &str, output: &OutputSpec
         },
         include_acceptance: source.ui_state.get("includeAcceptance").and_then(Value::as_bool).unwrap_or(true),
         definition_code: source.definition_code.clone(),
-        title: profile.title.to_owned(),
-        title_ar: profile.title_ar.to_owned(),
+        title: if simplified_phase1_invoice { "Simplified Tax Invoice".into() } else { profile.title.to_owned() },
+        title_ar: if simplified_phase1_invoice { "فاتورة ضريبية مبسطة".into() } else { profile.title_ar.to_owned() },
         subtitle: profile.subtitle.to_owned(),
         subtitle_ar: profile.subtitle_ar.to_owned(),
         seller_label: profile.seller_label.to_owned(),
@@ -643,7 +669,7 @@ fn build_model(source: &RenderSource, public_base_url: &str, output: &OutputSpec
         status: source.status.clone(),
         mode: source.document_mode.clone(),
         issue_date: if source.document_mode.starts_with("zatca_phase2_"){source.issue_date.map(|d|d.to_string()).unwrap_or_default()}else{format_date(source.issue_date)},
-        issue_datetime: source.metadata.get("phase2_frozen_issue_datetime").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(||source.created_at.to_rfc3339()),
+        issue_datetime: source.phase1_canonical.as_ref().and_then(|evidence| evidence.get("issued_at")).or_else(|| source.metadata.get("phase2_frozen_issue_datetime")).and_then(Value::as_str).map(str::to_owned).unwrap_or_else(||source.created_at.to_rfc3339()),
         due_date: format_date(source.due_date),
         currency: source.currency.clone(),
         quantity_label: tax_quantity_label(&map),
@@ -1427,6 +1453,7 @@ fn tax_buyer_html(party:&PartyView)->String{
 fn inline_text(value:&str)->String{value.split_whitespace().collect::<Vec<_>>().join(" ")}
 
 fn tax_qr_payload(model:&PresentationModel)->Option<String>{
+    if model.status == "draft_preview" { return None; }
     if !is_tax_document_family(&model.definition_code) { return None; }
     if is_zatca_tlv_base64(&model.zatca_qr_payload){return Some(model.zatca_qr_payload.trim().to_owned())}
     if model.mode.starts_with("zatca_phase2_"){return None;}
@@ -1574,6 +1601,15 @@ fn tax_price_label_ar(label:&str)->&'static str{
         "fee"=>"الأتعاب",
         _=>"السعر",
     }
+}
+
+fn phase1_party(party: &Value) -> PartyView {
+    let text = |key: &str| party[key].as_str().unwrap_or("");
+    party_view(
+        text("name"), text("name_ar"), text("vat_number"), text("registration_number"),
+        text("address"), text("city"), text("postal_code"), text("country"), text("email"),
+        text("phone"), None,
+    )
 }
 
 fn party_view(name:&str,name_ar:&str,vat:&str,cr:&str,address:&str,city:&str,postal_code:&str,country:&str,email:&str,phone:&str,embedded:Option<&Map<String,Value>>)->PartyView{

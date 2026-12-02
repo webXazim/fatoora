@@ -4,23 +4,21 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-command -v git >/dev/null 2>&1 || { echo "git is required." >&2; exit 1; }
-command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 1; }
-command -v python3 >/dev/null 2>&1 || { echo "python3 is required." >&2; exit 1; }
-
-env_file=".env.production"
-[[ -f "$env_file" ]] || { echo "Missing $env_file." >&2; exit 1; }
-
+usage="Usage: sh manage deploy [--initialize-signing] [current-commit]"
 requested_commit=""
+initialize_signing=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --help|-h)
-      echo "Usage: bash scripts/deploy-production.sh [current-commit]"
+      echo "$usage"
       exit 0
+      ;;
+    --initialize-signing)
+      initialize_signing=1
       ;;
     -*)
       echo "Unknown option: $1" >&2
-      echo "Usage: bash scripts/deploy-production.sh [current-commit]" >&2
+      echo "$usage" >&2
       exit 2
       ;;
     *)
@@ -38,11 +36,31 @@ if [[ "$requested_commit" == "<commit>" || "$requested_commit" == "<release-comm
   exit 2
 fi
 
+command -v git >/dev/null 2>&1 || { echo "git is required." >&2; exit 1; }
+command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo "python3 is required." >&2; exit 1; }
+
+env_file=".env.production"
+[[ -f "$env_file" ]] || { echo "Missing $env_file. Run sh manage setup --domain HOSTNAME." >&2; exit 1; }
+if [[ "$initialize_signing" -eq 1 ]]; then
+  [[ -t 0 && -t 1 ]] || { echo "Signing initialization requires an interactive terminal." >&2; exit 2; }
+  PYTHONPATH=scripts python3 - "$env_file" <<'PY'
+from pathlib import Path
+import sys
+
+from vps_preflight import load_env
+
+phase2 = load_env(Path(sys.argv[1])).get("ZATCA_PHASE2_ENABLED", "true").lower()
+if phase2 not in {"1", "true", "yes", "on"}:
+    raise SystemExit("Signing initialization requires ZATCA_PHASE2_ENABLED=true.")
+PY
+fi
+
 current_commit="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
 [[ "$current_commit" =~ ^[0-9a-fA-F]{12}$ ]] || { echo "Unable to resolve the current Git commit." >&2; exit 1; }
 
 if [[ -n "$requested_commit" ]]; then
-  [[ "$requested_commit" =~ ^[0-9a-fA-F]{7,40}$ ]] || { echo "Usage: bash scripts/deploy-production.sh [current-commit]" >&2; exit 2; }
+  [[ "$requested_commit" =~ ^[0-9a-fA-F]{7,40}$ ]] || { echo "$usage" >&2; exit 2; }
   requested_full="$(git rev-parse "$requested_commit^{commit}" 2>/dev/null || true)"
   head_full="$(git rev-parse HEAD)"
   [[ -n "$requested_full" && "$requested_full" == "$head_full" ]] || {
@@ -82,7 +100,7 @@ if [[ "$existing_production" -eq 1 ]]; then
   DOCGEN_RUNTIME_VALIDATE_ONLY=1 bash scripts/apply-production-runtime.sh
 else
   echo "No complete existing production image set; treating this as a bootstrap release and deferring image-aware preflight to the candidate gate."
-  docker compose --env-file "$env_file" -f docker-compose.vps.yml config -q
+  python3 scripts/vps_preflight.py --config-only
 fi
 
 echo "==> 1/4 Build fresh VPS release images from the current checkout"
@@ -121,6 +139,12 @@ for release, production in pairs:
         raise SystemExit(f"Promotion verification failed: {production} != {release}")
     print(f"promotion verified: {production} -> {production_id}")
 PY
+
+if [[ "$initialize_signing" -eq 1 ]]; then
+  echo "==> One-time ZATCA signing token initialization"
+  docker compose --env-file "$env_file" -f docker-compose.vps.yml run --rm --no-deps \
+    --entrypoint /usr/local/bin/docs-zatca-init-token rust-worker-zatca-orchestrator
+fi
 
 echo "==> 4/4 Apply .env.production, migrations/static files, recreate services, and deep-health audit"
 bash scripts/apply-production-runtime.sh "$release_commit" "$env_sha"

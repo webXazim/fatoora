@@ -57,6 +57,10 @@ pub struct BusinessWrite {
 #[derive(Debug, Clone, Deserialize)]
 pub struct BusinessProfileWrite {
     pub expected_revision: i64,
+    #[serde(default)]
+    pub legal_name_ar: Option<String>,
+    #[serde(default)]
+    pub registered_address: Option<String>,
     pub legal_name: String,
     pub display_name: String,
     pub commercial_registration_number: String,
@@ -496,6 +500,8 @@ fn business_profile_json(row: &sqlx::postgres::PgRow) -> Result<Value, RuntimeEr
         "can_manage": row.try_get::<bool,_>("can_manage")?,
         "profile": {
             "legalName": legal_name,
+            "legalNameAr": metadata_object.and_then(|object| object_text(object, "legal_name_ar")).unwrap_or_default(),
+            "registeredAddress": metadata_object.and_then(|object| object_text(object, "registered_address")).unwrap_or_default(),
             "displayName": name,
             "crNumber": row.try_get::<String,_>("commercial_registration_number")?,
             "vatNumber": row.try_get::<String,_>("vat_number")?,
@@ -611,6 +617,11 @@ pub async fn update_business_profile(
     }
     let mut metadata: Value = row.try_get("metadata")?;
     let object = metadata.as_object_mut().ok_or_else(|| RuntimeError::Validation("business metadata must be a JSON object".into()))?;
+    for (key, value) in [("legal_name_ar", &payload.legal_name_ar), ("registered_address", &payload.registered_address)] {
+        if let Some(value) = value {
+            object.insert(key.into(), Value::String(value.trim().to_owned()));
+        }
+    }
     object.insert("country".into(), Value::String(country.clone()));
     let mut profile = Map::new();
     profile.insert("business_email".into(), Value::String(business_email));

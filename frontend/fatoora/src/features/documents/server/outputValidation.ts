@@ -15,11 +15,12 @@ export function generalDocumentOutputError(document: Document): string {
   const kind = document.definition_code;
   if (!families.has(kind)) return "";
   const payload = object(document.input_payload);
-  if (!text(document.document_number)) return "Save the document to assign its number before creating a PDF.";
+  if (!["vat_invoice", "credit_note", "debit_note"].includes(kind) && !text(document.document_number)) return "Save the document to assign its number before creating a PDF.";
   if (!date(document.issue_date)) return "Enter a valid document date before creating a PDF.";
   if (!/^[A-Z]{3}$/.test(text(document.currency))) return "Select a valid currency before creating a PDF.";
   const supplier = kind === "purchase_order" || kind === "payment_voucher";
-  if (!(supplier ? document.seller_party : document.buyer_party)) return supplier ? "Select a supplier / payee before creating a PDF." : "Select a customer / client before creating a PDF.";
+  const walkIn = kind === "vat_invoice" && payload.invoice_profile === "simplified";
+  if (!walkIn && !(supplier ? document.seller_party : document.buyer_party)) return supplier ? "Select a supplier / payee before creating a PDF." : "Select a customer / client before creating a PDF.";
   if (document.due_date && (!date(document.due_date) || document.due_date < (document.issue_date ?? ""))) return "The due date must be on or after the document date.";
   for (const [key, label] of [["valid_until", "Validity date"], ["requested_delivery", "Requested delivery date"]]) {
     if (payload[key] && (!date(payload[key]) || text(payload[key]) < text(document.issue_date))) return `${label} must be on or after the document date.`;

@@ -12,7 +12,7 @@ use crate::{get_document, DocumentDetail, DocumentReadError};
 
 const EDITABLE_STATUSES: &[&str] = &["draft", "pending_approval", "approved", "rejected"];
 const PHASE2_CODES: &[&str] = &["vat_invoice", "credit_note", "debit_note"];
-const PHASE1_GENERATE_ONLY_CODES: &[&str] = &["vat_invoice", "credit_note", "debit_note"];
+const PHASE1_TAX_CODES: &[&str] = &["vat_invoice", "credit_note", "debit_note"];
 
 #[derive(Debug, Error)]
 pub enum DocumentMutationError {
@@ -702,8 +702,11 @@ pub async fn issue_document_authoritative(
     expected_revision: Option<&str>,
     phase2_enabled: bool,
 ) -> Result<IssueMutationResult, DocumentMutationError> {
+    if !request.requested_format.as_deref().unwrap_or("pdf").trim().eq_ignore_ascii_case("pdf") {
+        return Err(DocumentMutationError::Invalid("Issued tax documents are available in PDF format.".into()));
+    }
     let mut tx = pool.begin().await?;
-    let mut locked = lock_document(&mut tx, business_id, document_id).await?;
+    let locked = lock_document(&mut tx, business_id, document_id).await?;
     let phase2 = is_phase2_mode(&locked.document_mode, &locked.metadata);
     if phase2 {
         return Err(DocumentMutationError::Conflict(
@@ -713,7 +716,10 @@ pub async fn issue_document_authoritative(
     // A renderer enqueue can fail after the issuance transaction commits. Treat
     // an already-issued Rust document as an idempotent resume point so the API
     // can safely enqueue/recover the artifact without mutating financial state twice.
-    if locked.status == "issued" && locked.is_locked {
+    if locked.is_locked && matches!(locked.status.as_str(), "issued" | "sent" | "archived") && PHASE1_TAX_CODES.contains(&locked.definition_code.as_str()) {
+        if request.payload.is_some() {
+            return Err(DocumentMutationError::Immutable("Send an empty output request to retry an issued invoice.".into()));
+        }
         freeze_output_preference_for_issue(
             &mut tx, business_id, locked.definition_id, document_id, actor_id, &locked.ui_state,
         ).await?;
@@ -749,7 +755,6 @@ pub async fn issue_document_authoritative(
         .bind(outstanding)
         .execute(&mut *tx)
         .await?;
-        locked.input_payload = canonical.payload;
     }
 
     freeze_output_preference_for_issue(
@@ -762,32 +767,32 @@ pub async fn issue_document_authoritative(
     )
     .await?;
 
-    // Phase 1 VAT/notes are intentionally generation-only in the existing product model.
-    // Rust is authoritative for that rule now; Django no longer decides it.
-    let generation_only = PHASE1_GENERATE_ONLY_CODES.contains(&locked.definition_code.as_str());
-    if !generation_only {
-        let document_number = if locked.document_number.trim().is_empty() {
-            allocate_document_number(&mut tx, business_id, locked.definition_id).await?
-        } else {
-            locked.document_number.clone()
-        };
-        let from_status = locked.status.clone();
-        let now = Utc::now();
-        sqlx::query(
-            "UPDATE documents_document SET document_number=$3, status='issued', is_locked=TRUE, issued_at=COALESCE(issued_at,$4), updated_at=NOW() WHERE id=$1 AND business_id=$2",
-        )
-        .bind(document_id)
-        .bind(business_id)
-        .bind(document_number)
-        .bind(now)
-        .execute(&mut *tx)
-        .await?;
-        insert_status_history(&mut tx, document_id, actor_id, &from_status, "issued", "Issued by authoritative Rust runtime").await?;
-        apply_primary_money_effect(&mut tx, business_id, actor_id, document_id, &locked.definition_code).await?;
+    let document_number = if locked.document_number.trim().is_empty() {
+        allocate_document_number(&mut tx, business_id, locked.definition_id).await?
+    } else {
+        locked.document_number.clone()
+    };
+    if PHASE1_TAX_CODES.contains(&locked.definition_code.as_str()) {
+        // One issuance sequence per business, shared by invoices and both note types.
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+            .bind(format!("fatoora:phase1:{business_id}"))
+            .execute(&mut *tx)
+            .await?;
     }
-
+    let now = Utc::now();
+    sqlx::query(
+        "UPDATE documents_document SET document_number=$3, status='issued', is_locked=TRUE, issued_at=COALESCE(issued_at,$4), updated_at=NOW() WHERE id=$1 AND business_id=$2",
+    )
+    .bind(document_id)
+    .bind(business_id)
+    .bind(document_number)
+    .bind(now)
+    .execute(&mut *tx)
+    .await?;
     sync_phase1_record(&mut tx, business_id, document_id).await?;
-    insert_audit(&mut tx, actor_id, "document.issued", document_id, json!({"generation_only": generation_only, "runtime_owner": "rust", "output_freeze_authority": "upgrade114"})).await?;
+    insert_status_history(&mut tx, document_id, actor_id, &locked.status, "issued", "Issued by Rust runtime").await?;
+    apply_primary_money_effect(&mut tx, business_id, actor_id, document_id, &locked.definition_code).await?;
+    insert_audit(&mut tx, actor_id, "document.issued", document_id, json!({"runtime_owner": "rust"})).await?;
     tx.commit().await?;
     let document = read_document_api(pool, business_id, document_id, phase2_enabled)
         .await?
@@ -806,43 +811,16 @@ pub async fn prepare_generation_authoritative(
     actor_id: i64,
     document_id: Uuid,
     request: GenerateDocumentRequest,
+    expected_revision: Option<&str>,
     phase2_enabled: bool,
 ) -> Result<Value, DocumentMutationError> {
-    let mut tx = pool.begin().await?;
-    let locked = lock_document(&mut tx, business_id, document_id).await?;
-    if is_phase2_mode(&locked.document_mode, &locked.metadata) {
-        return Err(DocumentMutationError::Conflict(
-            "Phase 2 documents render only after the Rust ZATCA lifecycle permits a customer artifact".into(),
-        ));
-    }
-    if let Some(payload) = request.payload {
-        validate_mutable(&mut tx, &locked).await?;
-        ensure_json_object(&payload, "payload")?;
-        let canonical = canonicalize_document_payload(&locked.definition_code, &payload)
-            .map_err(DocumentMutationError::Invalid)?;
-        let outstanding = domain_money(canonical.total - locked.paid_amount - locked.credited_amount + locked.debited_amount);
-        sqlx::query(
-            "UPDATE documents_document SET input_payload=$3, normalized_payload=$3, subtotal_amount=$4, discount_amount=$5, tax_amount=$6, total_amount=$7, outstanding_amount=$8, current_artifact_id=NULL, updated_at=NOW() WHERE id=$1 AND business_id=$2",
-        )
-        .bind(document_id)
-        .bind(business_id)
-        .bind(&canonical.payload)
-        .bind(canonical.subtotal)
-        .bind(canonical.discount)
-        .bind(canonical.tax)
-        .bind(canonical.total)
-        .bind(outstanding)
-        .execute(&mut *tx)
-        .await?;
-    }
-    sync_phase1_record(&mut tx, business_id, document_id).await?;
-    insert_audit(&mut tx, actor_id, "document.generation_requested", document_id, json!({"runtime_owner": "rust"})).await?;
-    tx.commit().await?;
-    read_document_api(pool, business_id, document_id, phase2_enabled)
-        .await?
-        .ok_or(DocumentMutationError::NotFound)
+    let issue = issue_document_authoritative(
+        pool, business_id, actor_id, document_id,
+        IssueDocumentRequest { requested_format: request.requested_format, payload: request.payload },
+        expected_revision, phase2_enabled,
+    ).await?;
+    Ok(issue.document)
 }
-
 
 pub async fn transition_general_document_authoritative(
     pool: &PgPool,
@@ -893,9 +871,9 @@ pub async fn transition_general_document_authoritative(
             "Phase 2 lifecycle transitions are owned by the Rust ZATCA orchestration runtime".into(),
         ));
     }
-    if PHASE1_GENERATE_ONLY_CODES.contains(&locked.definition_code.as_str()) {
+    if PHASE1_TAX_CODES.contains(&locked.definition_code.as_str()) {
         return Err(DocumentMutationError::Conflict(
-            "General VAT invoices and adjustment notes remain in the generation-only Phase 1 lane".into(),
+            "Use the issuance endpoint for Phase 1 invoices and notes".into(),
         ));
     }
     if locked.status == target_status {
@@ -1941,7 +1919,7 @@ async fn validate_document_number_available(
     exclude_id: Option<Uuid>,
     phase2: bool,
 ) -> Result<(), DocumentMutationError> {
-    if !phase2 && PHASE1_GENERATE_ONLY_CODES.contains(&definition_code) {
+    if !phase2 && PHASE1_TAX_CODES.contains(&definition_code) {
         return Ok(());
     }
     let exists = sqlx::query_scalar::<_, bool>(

@@ -1718,8 +1718,8 @@ fn source_status_allows(source: &SupportDocumentRow, target: &str) -> bool {
         "service_agreement" => matches!(status, "accepted" | "partially_fulfilled" | "fulfilled"),
         "vat_invoice" if matches!(target, "credit_note" | "debit_note" | "receipt_voucher") => {
             !source.document_mode.starts_with("zatca_phase2_")
-                && source.current_artifact_id.is_some()
-                && matches!(status, "draft" | "approved" | "issued" | "sent" | "accepted" | "partially_paid" | "paid")
+                && source.is_locked
+                && matches!(status, "issued" | "sent" | "accepted" | "partially_paid" | "paid" | "archived")
         }
         _ => false,
     }
@@ -1732,7 +1732,7 @@ fn required_source_statuses(source: &str, target: &str) -> Vec<&'static str> {
         "delivery_note" => vec!["accepted", "fulfilled"],
         "service_agreement" => vec!["accepted", "partially_fulfilled", "fulfilled"],
         "vat_invoice" if matches!(target, "credit_note" | "debit_note" | "receipt_voucher") => {
-            vec!["draft", "approved", "issued", "sent", "accepted", "partially_paid", "paid"]
+            vec!["issued", "sent", "accepted", "partially_paid", "paid", "archived"]
         }
         _ => vec![],
     }
@@ -1745,7 +1745,7 @@ fn conversion_requirement(source: &str, target: &str) -> &'static str {
         "purchase_order" => "accepted_or_fulfilled_purchase_order",
         "delivery_note" => "accepted_or_fulfilled_delivery",
         "service_agreement" => "accepted_or_fulfilled_service_agreement",
-        "vat_invoice" if matches!(target, "credit_note" | "debit_note" | "receipt_voucher") => "generated_phase1_vat_artifact",
+        "vat_invoice" if matches!(target, "credit_note" | "debit_note" | "receipt_voucher") => "issued_phase1_tax_invoice",
         _ => "unsupported",
     }
 }
@@ -1755,10 +1755,7 @@ fn conversion_blocked_reason(source: &SupportDocumentRow, target: &str) -> Strin
         if source.document_mode.starts_with("zatca_phase2_") {
             return "Phase 2 adjustments and settlement are owned by the dedicated ZATCA lifecycle.".into();
         }
-        if source.current_artifact_id.is_none() {
-            return "Generate the Phase 1 VAT document before creating a settlement or adjustment document.".into();
-        }
-        return "The VAT document is not in an active lifecycle state for this related document.".into();
+        return "Issue the Phase 1 tax invoice before creating an adjustment note.".into();
     }
     let statuses = required_source_statuses(&source.definition_code, target);
     if statuses.is_empty() {
