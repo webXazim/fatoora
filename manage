@@ -25,7 +25,7 @@ case "${1:-}" in
         fi
         mkdir -p releases
         if [ "$action" = generate ]; then
-          exec flock -n releases/deploy-production.lock python3 scripts/configure-vps.py --non-interactive "$@"
+          exec flock -n releases/deploy-production.lock python3 scripts/configure-vps.py --generate-only "$@"
         fi
         exec flock -n releases/deploy-production.lock python3 scripts/rotate-vps-secret.py "$@"
         ;;

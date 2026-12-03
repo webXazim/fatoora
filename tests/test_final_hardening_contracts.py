@@ -193,6 +193,23 @@ def test_configure_vps_replaces_duplicate_environment_keys_with_one_current_valu
     assert namespace['parse_values'](lines)['DOCGEN_HOST_UID'] == '2000'
 
 
+def test_vps_generate_only_initializes_without_external_inputs(tmp_path, monkeypatch, capsys):
+    setup = runpy.run_path(str(ROOT / "scripts/configure-vps.py"))["main"]
+    monkeypatch.setitem(setup.__globals__, "generate_jwt_keypair", lambda: ("test-private", "test-public"))
+    runtime = tmp_path / ".env.production"
+    monkeypatch.setattr(sys, "argv", ["configure-vps", "--generate-only", "--env-file", str(runtime)])
+    assert setup() == 0
+    initial = runtime.read_bytes()
+    assert b"JWT_SIGNING_KEY_B64=test-private" in initial
+    assert b"CHANGE_ME_DJANGO_SECRET_KEY" not in initial
+    assert (tmp_path / ".env").is_file()
+    assert "CLOUDFLARE_TUNNEL_TOKEN in .env" in capsys.readouterr().out
+    assert setup() == 0 and runtime.read_bytes() == initial
+    runtime.write_bytes(initial.replace(b"JWT_VERIFYING_KEY_B64=test-public", b"JWT_VERIFYING_KEY_B64="))
+    assert setup() == 2
+    assert b"JWT_SIGNING_KEY_B64=test-private" in runtime.read_bytes()
+
+
 def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_keys(tmp_path, monkeypatch, capsys):
     setup = runpy.run_path(str(ROOT / "scripts/configure-vps.py"))["main"]
     monkeypatch.setitem(setup.__globals__, "generate_jwt_keypair", lambda: ("test-private", "test-public"))

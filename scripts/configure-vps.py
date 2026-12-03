@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import runpy
 import secrets
+import shutil
 import stat
 import subprocess
 import sys
@@ -122,6 +123,7 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--auth-only", action="store_true", help="Initialize only a missing MFA key; preserve existing keys and all other settings.")
     mode.add_argument("--check-auth", action="store_true", help="Validate the existing MFA key without changing the environment file.")
+    mode.add_argument("--generate-only", action="store_true", help="Initialize local keys without requiring external deployment inputs.")
     parser.add_argument(
         "--cloudflared-version",
         help="Override the reviewed cloudflared Docker tag",
@@ -154,6 +156,15 @@ def main() -> int:
             parser.error("--cloudflared-version must be a pinned Docker tag")
 
     env_path = args.env_file.resolve()
+    if args.generate_only and env_path == DEFAULT_ENV and (not env_path.is_file() or not env_path.stat().st_size):
+        previous_deploy = ROOT / "releases/deploy-state-latest.json"
+        docker = shutil.which("docker")
+        existing_db = docker and subprocess.run(
+            [docker, "volume", "inspect", "cs-fatoora_postgres_data"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        ).returncode == 0
+        if previous_deploy.is_file() or existing_db:
+            parser.error("Restore the original .env.production from backup before initializing this existing deployment.")
     token_path = args.token_file or env_path.parent / "secrets/cloudflare-tunnel-token"
     input_path = env_path.with_name(".env")
     if input_path == env_path:
@@ -177,7 +188,7 @@ def main() -> int:
                 input_lines = template + ([""] + input_lines if input_lines else [])
             write_private(input_path, "\n".join(input_lines) + "\n")
             inputs = parse_values(input_lines)
-    interactive = not args.non_interactive and sys.stdin.isatty() and sys.stderr.isatty()
+    interactive = not (args.non_interactive or args.generate_only) and sys.stdin.isatty() and sys.stderr.isatty()
     if env_path.exists():
         lines = load_lines(env_path)
         # Upgrade-safe merge: carry forward every key introduced by the final
@@ -316,9 +327,8 @@ def main() -> int:
 
     final = parse_values(lines)
     remaining = [key for key, _, _ in external_prompts if unresolved(final.get(key, ""))]
-    for key in jwt_keys:
-        if unresolved(final.get(key, "")):
-            remaining.append(f"{key} (restore the missing half of the existing JWT keypair)")
+    missing_jwt_keys = [key for key in jwt_keys if unresolved(final.get(key, ""))]
+    remaining.extend(f"{key} (restore the missing half of the existing JWT keypair)" for key in missing_jwt_keys)
     if "CS_MAILER_API_KEY" not in remaining and not final.get("CS_MAILER_API_KEY", "").startswith("cs_live_"):
         remaining.append("CS_MAILER_API_KEY (must begin with cs_live_)")
     if not final.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
@@ -344,9 +354,12 @@ def main() -> int:
     print("Generated application, database, delivery, ZATCA, and RS256 JWT keys where needed.")
     print("No secret values were printed.")
     if remaining:
-        print("\nStill required:")
+        print("\nStill required before deployment:")
         for item in remaining:
             print(f"  - {item}")
+        if args.generate_only and not missing_jwt_keys:
+            print("\nLocal secrets are ready. Configure the remaining inputs and run sh manage deploy.")
+            return 0
         return 2
 
     print("All required configuration inputs are present.")

@@ -72,15 +72,14 @@ subdomain to `fatoora`, choose `crescentsphere.com`, leave Path empty, and set
 the service URL to `http://localhost:8088`. Save the route and copy the raw
 token for that tunnel. [Cloudflare routes](https://developers.cloudflare.com/cloudflare-one/networks/routes/add-routes/)
 
-On the VPS, copy the full production template into the Git-ignored `.env`.
-Keep the existing `.env` if it already contains a token or other settings.
+On the VPS, initialize local secrets first. This creates `.env` from the
+production template, populates `.env.production` with generated keys, and
+preserves existing values. It lists remaining deployment inputs without
+starting services. Run it from the deploy account with OpenSSL installed.
 
 ```bash
 cd /srv/apps/fatoora
-if [ ! -s .env ]; then
-  (umask 077; cp .env.production.example .env)
-fi
-chmod 600 .env
+sh manage secrets generate
 nano .env
 ```
 
@@ -154,14 +153,6 @@ invoice lanes, and verify the applicable clearance and reporting flows.
 [Go-live acceptance](PHASE2_GO_LIVE_ACCEPTANCE.md)
 
 ## 5. Backups and updates
-
-Generate missing application keys without starting the platform. The command
-preserves existing keys and lists any inputs you still need to supply. The
-SoftHSM PIN is configured separately during interactive setup.
-
-```bash
-sh manage secrets generate
-```
 
 For a tunnel token rotation, refresh the token in Cloudflare and enter the
 new raw value at the hidden prompt. The command updates `.env` and the
