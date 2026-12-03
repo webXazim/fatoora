@@ -207,13 +207,21 @@ def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_key
         "DEFAULT_FROM_EMAIL='CS Fatoora <deploy@fatoora.invalid>'\n"
         "BACKUP_AGE_RECIPIENT=age1synthetic\n"
         "BILLING_BANK_TRANSFER_INSTRUCTIONS=Test bank instructions\n"
+        "BILLING_INVOICE_DUE_DAYS=8\n"
+        "ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT=true\n"
     )
     input_path.write_text(inputs + "CLOUDFLARE_TUNNEL_TOKEN=fixtureOriginalToken\n", encoding="utf-8")
     assert setup() == 0
     generated = env_path.read_bytes()
     assert b"APP_DOMAIN=fatoora.crescentsphere.com" in generated
+    assert b"BILLING_INVOICE_DUE_DAYS='8'" in generated
+    assert b"ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT=false" in generated
+    assert b"CLOUDFLARE_TUNNEL_TOKEN" not in generated
     assert b"fixtureOriginalToken" not in generated
     assert token_path.read_text(encoding="utf-8") == "fixtureOriginalToken\n"
+    read_values = setup.__globals__["parse_values"]
+    template = read_values(read(".env.production.example").splitlines())
+    assert template.keys() <= read_values(input_path.read_text(encoding="utf-8").splitlines()).keys()
 
     input_path.write_text(inputs + "CLOUDFLARE_TUNNEL_TOKEN='fixtureRotatedToken'\n", encoding="utf-8")
     assert setup() == 0
@@ -225,9 +233,11 @@ def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_key
         for secret_file in (input_path, env_path, token_path):
             assert stat.S_IMODE(secret_file.stat().st_mode) == 0o600
 
-    input_path.write_text(inputs, encoding="utf-8")
+    input_path.write_text("", encoding="utf-8")
     assert setup() == 0
     assert token_path.read_text(encoding="utf-8") == "fixtureRotatedToken\n"
+    assert env_path.read_bytes() == generated
+    assert input_path.read_text(encoding="utf-8") == read(".env.production.example")
 
 
 def test_vps_tunnel_origin_is_loopback_only_and_admin_keeps_its_own_listener():

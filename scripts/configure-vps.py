@@ -158,12 +158,25 @@ def main() -> int:
     input_path = env_path.with_name(".env")
     if input_path == env_path:
         parser.error("Use .env for deploy inputs and .env.production for generated runtime configuration.")
-    inputs = {}
-    if input_path.is_symlink():
+    if input_path.is_symlink() or (input_path.exists() and not input_path.is_file()):
         parser.error(".env must be a regular deployment input file.")
+    template = load_lines(EXAMPLE_ENV)
+    input_lines = []
     if input_path.is_file():
         input_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
-        inputs = parse_values(load_lines(input_path))
+        input_lines = load_lines(input_path)
+    inputs = parse_values(input_lines)
+    if inputs.get("DJANGO_SETTINGS_MODULE", "config.settings.prod") == "config.settings.prod":
+        # Preserve operator values while completing empty, partial and older VPS files.
+        missing_keys = parse_values(template).keys() - inputs.keys()
+        missing_input_lines = [line for line in template if line.partition("=")[0] in missing_keys]
+        if missing_input_lines:
+            if inputs:
+                input_lines.extend(["", "# Added from the production template.", *missing_input_lines])
+            else:
+                input_lines = template + ([""] + input_lines if input_lines else [])
+            write_private(input_path, "\n".join(input_lines) + "\n")
+            inputs = parse_values(input_lines)
     interactive = not args.non_interactive and sys.stdin.isatty() and sys.stderr.isatty()
     if env_path.exists():
         lines = load_lines(env_path)
@@ -171,14 +184,25 @@ def main() -> int:
         # production template without overwriting an existing VPS value.
         existing = parse_values(lines)
         example_values = parse_values(load_lines(EXAMPLE_ENV))
-        missing = [(key, value) for key, value in example_values.items() if key not in existing]
+        missing = [
+            (key, value) for key, value in example_values.items()
+            if key not in existing and key != "CLOUDFLARE_TUNNEL_TOKEN"
+        ]
         if missing:
             lines.append("")
             lines.append("# Added automatically from the current production template.")
             for key, value in missing:
                 lines.append(f"{key}={value}")
     else:
-        lines = load_lines(EXAMPLE_ENV)
+        lines = template.copy()
+        if inputs.get("DJANGO_SETTINGS_MODULE") == "config.settings.prod":
+            for key, value in parse_values(template).items():
+                override = inputs.get(key, "")
+                if override != value and not unresolved(override):
+                    if key not in {"CLOUDFLARE_TUNNEL_TOKEN", "ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"}:
+                        set_value(lines, key, dotenv_literal(override))
+
+    lines = [line for line in lines if not re.match(r"^\s*CLOUDFLARE_TUNNEL_TOKEN\s*=", line)]
 
     current = parse_values(lines)
     current_domain = current.get("APP_DOMAIN", "")
@@ -265,6 +289,8 @@ def main() -> int:
         ])
     for key, label, secret in external_prompts:
         answer = inputs.get(key, "")
+        if unresolved(answer):
+            answer = ""
         if not answer and interactive and unresolved(values.get(key, "")):
             answer = prompt_secret(label) if secret else prompt_text(label)
         if answer:

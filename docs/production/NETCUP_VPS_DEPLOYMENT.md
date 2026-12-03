@@ -72,11 +72,14 @@ subdomain to `fatoora`, choose `crescentsphere.com`, leave Path empty, and set
 the service URL to `http://localhost:8088`. Save the route and copy the raw
 token for that tunnel. [Cloudflare routes](https://developers.cloudflare.com/cloudflare-one/networks/routes/add-routes/)
 
-On the VPS, create or edit the Git-ignored `.env` with a private file mode.
+On the VPS, copy the full production template into the Git-ignored `.env`.
+Keep the existing `.env` if it already contains a token or other settings.
 
 ```bash
 cd /srv/apps/fatoora
-(umask 077; touch .env)
+if [ ! -s .env ]; then
+  (umask 077; cp .env.production.example .env)
+fi
 chmod 600 .env
 nano .env
 ```
@@ -118,7 +121,9 @@ prompts for missing inputs.
 
 You can also provide `CS_MAILER_API_KEY`, `DEFAULT_FROM_EMAIL`,
 `BACKUP_AGE_RECIPIENT`, and `BILLING_BANK_TRANSFER_INSTRUCTIONS` in `.env`.
-Deploy applies these when present. Use `.env.production` for other production
+Deploy fills in missing `.env` template entries and applies these inputs when
+provided. It uses production settings in `.env` to seed the first runtime
+configuration. Once `.env.production` exists, edit it for other production
 settings. The first signing initialization prompts for a separate security
 officer PIN and the same user PIN. Keep both in secure custody. Later deploys
 verify the existing signing token and preserve the application keys.

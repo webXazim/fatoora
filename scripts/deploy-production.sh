@@ -71,6 +71,10 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 release_commit="$current_commit"
+if [[ -n "$(git ls-files -- .env .env.production)" ]]; then
+  echo "Remove .env and .env.production from Git and rotate any exposed credentials before deploying." >&2
+  exit 1
+fi
 docker info --format '{{.ServerVersion}}' >/dev/null
 if [[ ! -f "$env_file" ]] && docker volume inspect cs-fatoora_postgres_data >/dev/null 2>&1; then
   echo "The existing PostgreSQL volume needs its original $env_file. Restore it from the encrypted backup before deploying." >&2

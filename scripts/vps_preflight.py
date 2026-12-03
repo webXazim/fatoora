@@ -343,11 +343,12 @@ def main() -> int:
 
     if live_zatca and runtime_mode != "production":
         failures.append("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT requires production runtime mode")
-    if phase2_enabled and runtime_mode == "production":
+    if phase2_enabled:
         if env.get("ZATCA_PHASE2_REQUIRE_SDK_VALIDATION", "").strip().lower() not in true_values:
-            failures.append("ZATCA_PHASE2_REQUIRE_SDK_VALIDATION must be true for production onboarding")
+            failures.append("ZATCA_PHASE2_REQUIRE_SDK_VALIDATION must be true for Phase 2 on the VPS")
         if env.get("ZATCA_PHASE2_VERIFY_SSL", "").strip().lower() not in true_values:
-            failures.append("ZATCA_PHASE2_VERIFY_SSL must be true for production onboarding")
+            failures.append("ZATCA_PHASE2_VERIFY_SSL must be true for Phase 2 on the VPS")
+    if phase2_enabled and runtime_mode == "production":
         if env.get("ZATCA_PHASE2_PRODUCTION_BASE_URL", "").strip().rstrip("/") != "https://gw-fatoora.zatca.gov.sa":
             failures.append("ZATCA_PHASE2_PRODUCTION_BASE_URL must be the official HTTPS FATOORA gateway")
 
@@ -369,8 +370,6 @@ def main() -> int:
 
     if live_zatca and not phase2_enabled:
         failures.append("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT requires ZATCA_PHASE2_ENABLED=true")
-    if live_zatca and env.get("ZATCA_PHASE2_VERIFY_SSL", "true").strip().lower() not in true_values:
-        failures.append("ZATCA_PHASE2_VERIFY_SSL must be true for production ZATCA transport")
     if live_zatca and not env.get("ZATCA_PHASE2_PRODUCTION_BASE_URL", "").strip():
         failures.append("ZATCA_PHASE2_PRODUCTION_BASE_URL is required when production ZATCA transport is allowed")
 
@@ -544,13 +543,13 @@ def main() -> int:
 
     if (ROOT / ".git").exists():
         tracked = subprocess.run(
-            ["git", "-C", str(ROOT), "ls-files", "--error-unmatch", ".env"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            ["git", "-C", str(ROOT), "ls-files", "--", ".env", ".env.production"],
+            capture_output=True,
+            text=True,
             check=False,
         )
-        if tracked.returncode == 0:
-            failures.append(".env is tracked by Git; untrack it and rotate every contained secret")
+        if tracked.stdout.strip():
+            failures.append("A production environment file is tracked by Git. Untrack it and rotate any exposed credentials.")
 
     image_tag = os.environ.get("DOCGEN_PREFLIGHT_IMAGE_TAG", "production").strip()
     if not args.config_only:
