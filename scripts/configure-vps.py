@@ -44,7 +44,7 @@ def parse_values(lines: list[str]) -> dict[str, str]:
 
 
 def set_value(lines: list[str], key: str, value: str) -> None:
-    pattern = re.compile(rf"^{re.escape(key)}=")
+    pattern = re.compile(rf"^\s*{re.escape(key)}\s*=")
     matches = [index for index, line in enumerate(lines) if pattern.match(line)]
     if not matches:
         lines.append(f"{key}={value}")
@@ -232,7 +232,7 @@ def main() -> int:
     if args.cloudflared_version:
         known["CLOUDFLARED_IMAGE"] = f"cloudflare/cloudflared:{args.cloudflared_version}"
     elif unresolved(current.get("CLOUDFLARED_IMAGE", "")):
-        known["CLOUDFLARED_IMAGE"] = "cloudflare/cloudflared:2026.7.2"
+        known["CLOUDFLARED_IMAGE"] = parse_values(template)["CLOUDFLARED_IMAGE"]
     if args.enable_test_plan_activation:
         known["BILLING_TEST_PLAN_ACTIVATION"] = "true"
         if unresolved(current.get("BILLING_BANK_TRANSFER_INSTRUCTIONS", "")):

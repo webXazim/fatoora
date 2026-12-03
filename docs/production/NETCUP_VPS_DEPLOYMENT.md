@@ -88,9 +88,9 @@ nano .env
 CLOUDFLARE_TUNNEL_TOKEN=PASTE_RAW_TUNNEL_TOKEN_HERE
 ```
 
-Update this key and rerun `sh manage deploy` when the tunnel token rotates.
-Deploy copies it to the private file mounted by the connector and recreates
-the connector with that token.
+`CLOUDFLARED_IMAGE` identifies the versioned Docker image for the connector.
+The production template pins it. `CLOUDFLARE_TUNNEL_TOKEN` is the separate
+credential Cloudflare issues to connect this VPS to your tunnel.
 
 On a secure workstation, generate an `age` identity for encrypted backups.
 Store the private file securely off the VPS and copy the printed public
@@ -154,6 +154,44 @@ invoice lanes, and verify the applicable clearance and reporting flows.
 [Go-live acceptance](PHASE2_GO_LIVE_ACCEPTANCE.md)
 
 ## 5. Backups and updates
+
+Generate missing application keys without starting the platform. The command
+preserves existing keys and lists any inputs you still need to supply. The
+SoftHSM PIN is configured separately during interactive setup.
+
+```bash
+sh manage secrets generate
+```
+
+For a tunnel token rotation, refresh the token in Cloudflare and enter the
+new raw value at the hidden prompt. The command updates `.env` and the
+mounted secret, restarts only `cloudflared`, and checks public readiness.
+After a suspected exposure, also force-disconnect existing tunnel connections
+in Cloudflare before reconnecting the connector.
+[Cloudflare token rotation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/)
+
+```bash
+sh manage secrets rotate tunnel
+```
+
+Rotate the database password or JWT pair during a maintenance window. Run
+the applicable rotation command, then deploy to apply it. JWT rotation
+invalidates previously signed tokens.
+
+```bash
+sh manage secrets rotate database
+sh manage deploy
+```
+
+```bash
+sh manage secrets rotate jwt
+sh manage deploy
+```
+
+Keep the MFA and ZATCA encryption keys with the matching encrypted data and
+recovery material. Rotating those keys requires migrating the data they
+protect. ZATCA signing key and certificate changes follow the per-unit
+[Phase 2 runbook](ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md).
 
 Create an encrypted backup and copy it to secure off-host storage. Keep the
 backup-time signing PIN separately for recovery.

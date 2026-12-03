@@ -256,6 +256,55 @@ def test_vps_tunnel_origin_is_loopback_only_and_admin_keeps_its_own_listener():
     assert not validate([local, local])
 
 
+def test_vps_secret_rotation_updates_only_the_selected_credential(tmp_path, monkeypatch, capsys):
+    rotate = runpy.run_path(str(ROOT / "scripts/rotate-vps-secret.py"))["main"]
+    monkeypatch.setitem(rotate.__globals__, "ROOT", tmp_path)
+    monkeypatch.setattr("subprocess.check_output", lambda *args, **kwargs: "")
+    monkeypatch.setattr("secrets.token_urlsafe", lambda size: "synthetic-new-db-password")
+    config = rotate.__globals__["config"]
+    monkeypatch.setitem(config, "generate_jwt_keypair", lambda: ("new-private", "new-public"))
+    runtime = tmp_path / ".env.production"
+    runtime.write_text(
+        "DB_PASSWORD=old\n DB_PASSWORD = duplicate\nJWT_SIGNING_KEY_B64=old-private\n"
+        "JWT_VERIFYING_KEY_B64=old-public\nSECRET_KEY=keep\n", encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["rotate-vps-secret", "database"])
+    assert rotate() == 0
+    assert runtime.read_text(encoding="utf-8").count("DB_PASSWORD=") == 1
+    monkeypatch.setattr(sys, "argv", ["rotate-vps-secret", "jwt"])
+    assert rotate() == 0
+    assert config["parse_values"](config["load_lines"](runtime)) == {
+        "DB_PASSWORD": "synthetic-new-db-password",
+        "JWT_SIGNING_KEY_B64": "new-private",
+        "JWT_VERIFYING_KEY_B64": "new-public",
+        "SECRET_KEY": "keep",
+    }
+    output = capsys.readouterr().out
+    assert "synthetic-new-db-password" not in output and "new-private" not in output
+
+
+def test_vps_tunnel_rotation_recreates_only_connector_and_keeps_token_out_of_commands(tmp_path, monkeypatch):
+    rotate = runpy.run_path(str(ROOT / "scripts/rotate-vps-secret.py"))["main"]
+    monkeypatch.setitem(rotate.__globals__, "ROOT", tmp_path)
+    monkeypatch.setitem(rotate.__globals__, "getpass", lambda _: "syntheticTokenabc123=")
+    monkeypatch.setattr(sys, "stdin", type("Terminal", (), {"isatty": lambda self: True})())
+    with monkeypatch.context() as terminal:
+        terminal.setattr(sys.stderr, "isatty", lambda: True)
+        calls = []
+        terminal.setattr("subprocess.run", lambda command, **_: calls.append(command))
+        terminal.setattr("subprocess.check_output", lambda command, **_: calls.append(command) or ("200" if command[0] == "curl" else ""))
+        runtime = tmp_path / ".env.production"
+        runtime.write_text("APP_DOMAIN=fatoora.crescentsphere.com\n", encoding="utf-8")
+        inputs = tmp_path / ".env"
+        inputs.write_text("CLOUDFLARE_TUNNEL_TOKEN=previous\nOTHER_SETTING=keep\n", encoding="utf-8")
+        terminal.setattr(sys, "argv", ["rotate-vps-secret", "tunnel"])
+        assert rotate() == 0
+    assert (tmp_path / "secrets/cloudflare-tunnel-token").read_text(encoding="utf-8") == "syntheticTokenabc123=\n"
+    assert inputs.read_text(encoding="utf-8") == "OTHER_SETTING=keep\nCLOUDFLARE_TUNNEL_TOKEN=syntheticTokenabc123=\n"
+    assert calls[-2][-5:] == ["up", "-d", "--no-deps", "--force-recreate", "cloudflared"]
+    assert all("syntheticTokenabc123=" not in arg for call in calls for arg in call)
+
+
 def test_vps_identity_uses_original_deploy_account_when_invoked_through_sudo(monkeypatch):
     monkeypatch.setattr('os.getuid', lambda: 0, raising=False)
     monkeypatch.setattr('os.getgid', lambda: 0, raising=False)

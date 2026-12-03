@@ -12,12 +12,35 @@ case "${1:-}" in
     shift
     exec bash scripts/deploy-production.sh "$@"
     ;;
+  secrets)
+    shift
+    case "${1:-}" in
+      generate|rotate)
+        action="$1"
+        shift
+        umask 077
+        if [ -n "$(git ls-files -- .env .env.production secrets/cloudflare-tunnel-token)" ]; then
+          echo "Remove credential files from Git before writing new secrets." >&2
+          exit 1
+        fi
+        mkdir -p releases
+        if [ "$action" = generate ]; then
+          exec flock -n releases/deploy-production.lock python3 scripts/configure-vps.py --non-interactive "$@"
+        fi
+        exec flock -n releases/deploy-production.lock python3 scripts/rotate-vps-secret.py "$@"
+        ;;
+      *)
+        echo "Usage: sh manage secrets {generate|rotate {database|jwt|tunnel}}" >&2
+        exit 2
+        ;;
+    esac
+    ;;
   preflight)
     shift
     exec python3 scripts/vps_preflight.py "$@"
     ;;
   *)
-    echo "Usage: sh manage {setup [--domain HOSTNAME]|preflight [--config-only]|deploy [current-commit]}" >&2
+    echo "Usage: sh manage {setup [--domain HOSTNAME]|preflight [--config-only]|deploy [current-commit]|secrets {generate|rotate}}" >&2
     exit 2
     ;;
 esac
