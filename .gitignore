@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !.env.production.example
+!.env.vps.example
 secrets/
 
 # Runtime data / release evidence

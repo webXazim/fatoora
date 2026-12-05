@@ -224,20 +224,21 @@ def test_vps_preview_requires_mail_but_defers_billing_backup_and_phase2(tmp_path
     assert setup() == 0
     parse = setup.__globals__["parse_values"]
     preview = parse(runtime.read_text(encoding="utf-8").splitlines())
+    assert parse(inputs.read_text(encoding="utf-8").splitlines())["FATOORA_MODE"] == "preview"
     assert preview["ZATCA_PHASE2_ENABLED"] == "false"
     assert preview["ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"] == "false"
     assert preview["BILLING_TEST_PLAN_ACTIVATION"] == "true"
     assert preview["BILLING_INVOICE_PAYMENT_METHODS"] == ""
     pin = tmp_path / "secrets/zatca-pkcs11-pin"
     pin.write_text("syntheticPin\n", encoding="utf-8")
-    inputs.write_text(seed + "FATOORA_PREVIEW_MODE=true\nFATOORA_PREVIEW_PHASE2=true\n", encoding="utf-8")
+    inputs.write_text(seed + "FATOORA_MODE=connected-test\n", encoding="utf-8")
     assert setup() == 0
     connected = parse(runtime.read_text(encoding="utf-8").splitlines())
     assert connected["ZATCA_PHASE2_ENABLED"] == "true"
     assert connected["ZATCA_PHASE2_RUNTIME_MODE"] == "development"
     assert connected["ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"] == "false"
     pin.unlink()
-    inputs.write_text(seed + "FATOORA_PREVIEW_MODE=false\n", encoding="utf-8")
+    inputs.write_text(seed + "FATOORA_MODE=production\n", encoding="utf-8")
     assert setup() == 2
     production = parse(runtime.read_text(encoding="utf-8").splitlines())
     assert production["ZATCA_PHASE2_ENABLED"] == "true"
@@ -275,8 +276,11 @@ def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_key
     assert b"fixtureOriginalToken" not in generated
     assert token_path.read_text(encoding="utf-8") == "fixtureOriginalToken\n"
     read_values = setup.__globals__["parse_values"]
-    template = read_values(read(".env.production.example").splitlines())
-    assert template.keys() <= read_values(input_path.read_text(encoding="utf-8").splitlines()).keys()
+    template = read_values(read(".env.vps.example").splitlines())
+    compact = read_values(input_path.read_text(encoding="utf-8").splitlines())
+    assert template.keys() == compact.keys()
+    assert "BILLING_INVOICE_DUE_DAYS" not in compact
+    assert "ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT=true" in (tmp_path / ".env.vps-overrides").read_text(encoding="utf-8")
 
     input_path.write_text(inputs + "CLOUDFLARE_TUNNEL_TOKEN='fixtureRotatedToken'\n", encoding="utf-8")
     assert setup() == 0
@@ -292,7 +296,7 @@ def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_key
     assert setup() == 0
     assert token_path.read_text(encoding="utf-8") == "fixtureRotatedToken\n"
     assert env_path.read_bytes() == generated
-    assert input_path.read_text(encoding="utf-8") == read(".env.production.example")
+    assert input_path.read_text(encoding="utf-8") == read(".env.vps.example")
 
 
 def test_vps_tunnel_origin_is_loopback_only_and_admin_keeps_its_own_listener():

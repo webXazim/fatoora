@@ -72,10 +72,15 @@ subdomain to `fatoora`, choose `crescentsphere.com`, leave Path empty, and set
 the service URL to `http://localhost:8088`. Save the route and copy the raw
 token for that tunnel. [Cloudflare routes](https://developers.cloudflare.com/cloudflare-one/networks/routes/add-routes/)
 
-On the VPS, initialize local secrets first. This creates `.env` from the
-production template, populates `.env.production` with generated keys, and
-preserves existing values. It lists remaining deployment inputs without
-starting services. Run it from the deploy account with OpenSSL installed.
+On the VPS, initialize local secrets first. This creates the short `.env`
+from `.env.vps.example` and generates private runtime keys in
+`.env.production`. It lists remaining inputs without starting services.
+Run it from the deploy account with OpenSSL installed.
+
+For an older VPS, the same command compacts the existing `.env`, converts
+the preview flags to `FATOORA_MODE`, and keeps existing runtime keys. If an
+older `.env` contains differing custom settings that were never applied to
+the generated runtime, review them in the private `.env.vps-overrides` file.
 
 ```bash
 cd /srv/apps/fatoora
@@ -104,12 +109,12 @@ age-keygen -y cs-fatoora-backup.agekey
 ## 4. Deploy and verify
 
 For initial testing with mail and a configured Cloudflare tunnel, set
-`FATOORA_PREVIEW_MODE=true` in `.env` and run the deploy command below. Use
+`FATOORA_MODE=preview` in `.env` and run the deploy command below. Use
 test data. Preview enables test plan activation, disables payment methods,
 and skips encrypted pre-deployment backups. The staged SDK ZIP is required
 by the release image build.
 
-For connected Phase 2 tests, also set `FATOORA_PREVIEW_PHASE2=true` in `.env`.
+For connected Phase 2 tests, set `FATOORA_MODE=connected-test` in `.env`.
 Deploy initializes the signing token and prepares the active runtime in
 development mode with production transport disabled. Provision the selected
 environment's signing trust and CRLs, then choose **Integration Sandbox** or
@@ -118,8 +123,7 @@ OTP. After the test EGS has cleared a standard invoice and reported a simplified
 invoice for the enabled lanes, run the evidence audit for its profile and
 environment. [Connected testing and trust setup](ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md)
 
-Before production, set `FATOORA_PREVIEW_MODE=false` and
-`FATOORA_PREVIEW_PHASE2=false` in `.env`, configure the backup recipient and
+Before production, set `FATOORA_MODE=production` in `.env`, configure the backup recipient and
 payment information, and run deploy. Deploy prepares the runtime for production
 onboarding with taxpayer invoice transport disabled. Onboard a separate
 production EGS with its own OTP and complete the production acceptance checks
@@ -143,10 +147,9 @@ prompts for missing inputs.
 
 You can also provide `CS_MAILER_API_KEY`, `DEFAULT_FROM_EMAIL`,
 `BACKUP_AGE_RECIPIENT`, and `BILLING_BANK_TRANSFER_INSTRUCTIONS` in `.env`.
-Deploy fills in missing `.env` template entries and applies these inputs when
-provided. It uses production settings in `.env` to seed the first runtime
-configuration. Once `.env.production` exists, edit it for other production
-settings. The first signing initialization prompts for a separate security
+Deploy applies these inputs when provided. Set advanced settings, including
+trusted ZATCA roots and CRL pins, in `.env.production`. The first signing
+initialization prompts for a separate security
 officer PIN and the same user PIN. Keep both in secure custody. Later deploys
 verify the existing signing token and preserve the application keys.
 

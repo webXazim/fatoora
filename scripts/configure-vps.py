@@ -26,23 +26,36 @@ ensure_auth_mfa_key = runpy.run_path(
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENV = ROOT / ".env.production"
 EXAMPLE_ENV = ROOT / ".env.production.example"
+VPS_INPUT_TEMPLATE = ROOT / ".env.vps.example"
 DEFAULT_DOMAIN = "fatoora.crescentsphere.com"
 TRUE_VALUES = {"1", "true", "yes", "on"}
+LEGACY_MODE_KEYS = {"FATOORA_PREVIEW_MODE", "FATOORA_PREVIEW_PHASE2"}
+RETIRED_RUNTIME_KEYS = {"CLOUDFLARE_TUNNEL_TOKEN", "STORAGE_BACKEND"}
 
 
 def load_lines(path: Path) -> list[str]:
     return path.read_text(encoding="utf-8").splitlines()
 
 
-def parse_values(lines: list[str]) -> dict[str, str]:
+def parse_assignments(lines: list[str]) -> dict[str, str]:
     values: dict[str, str] = {}
     for raw in lines:
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        values[key.strip()] = value.strip().strip('"').strip("'")
+        values[key.strip()] = value.strip()
     return values
+
+
+def parse_values(lines: list[str]) -> dict[str, str]:
+    return {key: value.strip('"').strip("'") for key, value in parse_assignments(lines).items()}
+
+
+def legacy_mode(values: dict[str, str]) -> str:
+    if values.get("FATOORA_PREVIEW_MODE", "false").lower() not in TRUE_VALUES:
+        return "production"
+    return "connected-test" if values.get("FATOORA_PREVIEW_PHASE2", "false").lower() in TRUE_VALUES else "preview"
 
 
 def set_value(lines: list[str], key: str, value: str) -> None:
@@ -178,17 +191,7 @@ def main() -> int:
         input_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
         input_lines = load_lines(input_path)
     inputs = parse_values(input_lines)
-    if inputs.get("DJANGO_SETTINGS_MODULE", "config.settings.prod") == "config.settings.prod":
-        # Preserve operator values while completing empty, partial and older VPS files.
-        missing_keys = parse_values(template).keys() - inputs.keys()
-        missing_input_lines = [line for line in template if line.partition("=")[0] in missing_keys]
-        if missing_input_lines:
-            if inputs:
-                input_lines.extend(["", "# Added from the production template.", *missing_input_lines])
-            else:
-                input_lines = template + ([""] + input_lines if input_lines else [])
-            write_private(input_path, "\n".join(input_lines) + "\n")
-            inputs = parse_values(input_lines)
+    is_vps_input = inputs.get("DJANGO_SETTINGS_MODULE", "config.settings.prod") == "config.settings.prod"
     interactive = not (args.non_interactive or args.generate_only) and sys.stdin.isatty() and sys.stderr.isatty()
     if env_path.exists():
         lines = load_lines(env_path)
@@ -207,18 +210,21 @@ def main() -> int:
                 lines.append(f"{key}={value}")
     else:
         lines = template.copy()
-        if inputs.get("DJANGO_SETTINGS_MODULE") == "config.settings.prod":
+        if is_vps_input:
             for key, value in parse_values(template).items():
                 override = inputs.get(key, "")
                 if override != value and not unresolved(override):
                     if key not in {"CLOUDFLARE_TUNNEL_TOKEN", "ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"}:
                         set_value(lines, key, dotenv_literal(override))
 
-    lines = [line for line in lines if not re.match(r"^\s*CLOUDFLARE_TUNNEL_TOKEN\s*=", line)]
+    lines = [line for line in lines if line.partition("=")[0].strip() not in RETIRED_RUNTIME_KEYS]
 
     current = parse_values(lines)
-    preview = inputs.get("FATOORA_PREVIEW_MODE", "false").lower() in TRUE_VALUES
-    preview_phase2 = preview and inputs.get("FATOORA_PREVIEW_PHASE2", "false").lower() in TRUE_VALUES
+    mode = inputs.get("FATOORA_MODE", legacy_mode(inputs if LEGACY_MODE_KEYS & inputs.keys() else current)).lower()
+    if mode not in {"production", "preview", "connected-test"}:
+        parser.error("FATOORA_MODE in .env must be production, preview, or connected-test.")
+    preview = mode != "production"
+    preview_phase2 = mode == "connected-test"
     was_preview = current.get("FATOORA_PREVIEW_MODE", "false").lower() in TRUE_VALUES
     if preview and current.get("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT", "false").lower() in TRUE_VALUES:
         parser.error("Preview mode cannot be enabled while live ZATCA transport is configured.")
@@ -230,7 +236,7 @@ def main() -> int:
             deployed_preview = False
         if not deployed_preview:
             parser.error("Preview mode is for initial deployment. It cannot downgrade a deployed production environment.")
-    current_domain = current.get("APP_DOMAIN", "")
+    current_domain = inputs.get("APP_DOMAIN") or current.get("APP_DOMAIN", "")
     domain = args.domain or (DEFAULT_DOMAIN if unresolved(current_domain) else current_domain)
     domain = domain.strip().lower().rstrip(".")
     if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", domain):
@@ -359,6 +365,32 @@ def main() -> int:
         token_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
     final = parse_values(lines)
+    if is_vps_input:
+        operator_lines = load_lines(VPS_INPUT_TEMPLATE)
+        operator_keys = parse_values(operator_lines).keys()
+        old_assignments = parse_assignments(input_lines)
+        for key in operator_keys & old_assignments.keys():
+            if not unresolved(inputs[key]):
+                set_value(operator_lines, key, old_assignments[key])
+        set_value(operator_lines, "FATOORA_MODE", mode)
+        set_value(operator_lines, "APP_DOMAIN", domain)
+
+        defaults = parse_values(template)
+        custom_overrides = {
+            key: old_assignments[key] for key in inputs.keys() - operator_keys - LEGACY_MODE_KEYS - RETIRED_RUNTIME_KEYS
+            if not unresolved(inputs[key]) and inputs[key] not in {defaults.get(key), final.get(key)}
+        }
+        if custom_overrides:
+            archive = input_path.with_name(".env.vps-overrides")
+            if archive.is_symlink() or (archive.exists() and not archive.is_file()):
+                parser.error("Expected a regular .env.vps-overrides file for previous custom settings.")
+            archived = load_lines(archive) if archive.is_file() else ["# Previous custom settings for manual review."]
+            for key in sorted(custom_overrides):
+                set_value(archived, key, custom_overrides[key])
+            write_private(archive, "\n".join(archived) + "\n")
+            print("Saved previous custom settings for review in .env.vps-overrides.")
+        if operator_lines != input_lines:
+            write_private(input_path, "\n".join(operator_lines) + "\n")
     remaining = [key for key, _, _ in external_prompts if unresolved(final.get(key, ""))]
     missing_jwt_keys = [key for key in jwt_keys if unresolved(final.get(key, ""))]
     remaining.extend(f"{key} (restore the missing half of the existing JWT keypair)" for key in missing_jwt_keys)
