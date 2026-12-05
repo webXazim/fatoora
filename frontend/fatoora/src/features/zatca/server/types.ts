@@ -487,7 +487,7 @@ export type Phase2IntegrationProfileWriteInput = {
   device_id: string;
   issuing_branch?: string | null;
   branch_name: string;
-  environment?: "production" | "simulation";
+  environment?: "production" | "simulation" | "sandbox";
   transport_mode: "disabled" | "live";
   phase2_enabled: boolean;
   is_active: boolean;

@@ -345,9 +345,12 @@ def main() -> int:
     if raw_live_zatca not in bool_values:
         failures.append("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT must be a boolean")
     live_zatca = raw_live_zatca in true_values
+    preview_phase2 = env.get("FATOORA_PREVIEW_PHASE2", "false").lower()
+    if preview_phase2 not in bool_values or (preview_phase2 in true_values and not preview):
+        failures.append("FATOORA_PREVIEW_PHASE2 must be boolean and can only be enabled in preview mode")
     if preview:
-        if phase2_enabled or live_zatca:
-            failures.append("Preview mode requires Phase 2 and live ZATCA transport to be disabled")
+        if live_zatca or phase2_enabled != (preview_phase2 in true_values) or (phase2_enabled and runtime_mode != "development"):
+            failures.append("Connected Phase 2 preview requires development mode and production transport disabled")
         if billing_provider != "invoice" or env.get("BILLING_INVOICE_PAYMENT_METHODS", "").strip() or env.get("BILLING_TEST_PLAN_ACTIVATION", "").lower() not in true_values:
             failures.append("Preview mode requires test activation with payment methods disabled")
 

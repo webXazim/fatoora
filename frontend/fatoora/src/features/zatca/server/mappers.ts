@@ -426,7 +426,7 @@ export function selectPhase2OperationsProfile(profiles: Phase2IntegrationProfile
 }
 
 
-export function selectPhase2ProductionSetupProfile(profiles: Phase2IntegrationProfile[], preferredProfileId = "", environment: "production" | "simulation" = "production"): Phase2IntegrationProfile | null {
+export function selectPhase2ProductionSetupProfile(profiles: Phase2IntegrationProfile[], preferredProfileId = "", environment: "production" | "simulation" | "sandbox" = "production"): Phase2IntegrationProfile | null {
   const production = profiles.filter((profile) => String(profile.environment || "").toLowerCase() === environment);
   if (!production.length) return null;
   const preferred = production.find((profile) => profile.id === preferredProfileId);

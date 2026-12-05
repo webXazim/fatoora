@@ -95,7 +95,8 @@ export default function Phase2ProductionDocumentDetail({ business, detail, profi
   const blockers = readinessBlockers(detail);
   const lane = document.phase2_lane === "b2c" || document.invoice_profile === "simplified" ? "B2C · Reporting" : "B2B · Clearance";
   const environment = document.zatca_environment || record?.profile_environment || profile?.environment || "—";
-  const simulation = environment === "simulation";
+  const simulation = environment === "simulation" || environment === "sandbox";
+  const testName = environment === "sandbox" ? "Integration Sandbox" : "FATOORA simulation";
   const invoiceProfile = document.invoice_profile || record?.invoice_profile || "—";
   const immutable = record?.is_immutable === true || document.zatca_action_policy?.can_change_business_payload === false;
   const technicalAllowed = access.zatcaPermissions.includes("zatca.technical.view");
@@ -131,7 +132,7 @@ export default function Phase2ProductionDocumentDetail({ business, detail, profi
     business,
     documentId: document.id,
     profileId: profile?.id,
-    environment: simulation ? "simulation" : "production",
+    environment: simulation ? environment : "production",
   });
   const [confirmation, setConfirmation] = useState("");
   const review = submission.review.data;
@@ -190,7 +191,7 @@ export default function Phase2ProductionDocumentDetail({ business, detail, profi
           <p className="ui-v2-body">{document.buyer_party_name || "Customer not recorded"} · {document.definition_name || "VAT Invoice"} · {document.issue_date || "No issue date"}</p>
         </div>
         <div className="ui-v2-page-header__actions">
-          <PrototypeStatus tone={submissionBusy ? "warning" : "neutral"}><ShieldCheck size={13} /> {submissionBusy ? "Submission in progress" : simulation ? "Simulation lifecycle" : "Controlled production lifecycle"}</PrototypeStatus>
+          <PrototypeStatus tone={submissionBusy ? "warning" : "neutral"}><ShieldCheck size={13} /> {submissionBusy ? "Submission in progress" : simulation ? "Test lifecycle" : "Controlled production lifecycle"}</PrototypeStatus>
         </div>
       </div>
 
@@ -217,13 +218,13 @@ export default function Phase2ProductionDocumentDetail({ business, detail, profi
 
         <section className="ui-v2-section ui-v2-phase2-lifecycle-panel" data-zatca-production-submission="server-authoritative">
           <div className="ui-v2-section__header">
-            <div className="ui-v2-section__copy"><h2 className="ui-v2-title-sm"><Send size={16} /> {simulation ? "FATOORA simulation" : "Production ZATCA"} transmission</h2><p className="ui-v2-body">Submission is available only after local SDK validation of this exact frozen snapshot{simulation ? "." : " and a fresh server pre-submit review."} The Rust orchestration independently revalidates, signs with the bound EGS chain, and selects clearance or reporting from the invoice profile.</p></div>
+            <div className="ui-v2-section__copy"><h2 className="ui-v2-title-sm"><Send size={16} /> {simulation ? testName : "Production ZATCA"} transmission</h2><p className="ui-v2-body">Submission is available only after local SDK validation of this exact frozen snapshot{simulation ? "." : " and a fresh server pre-submit review."} The Rust orchestration independently revalidates, signs with the bound EGS chain, and selects clearance or reporting from the invoice profile.</p></div>
             <PrototypeStatus tone={orchestration?.state === "succeeded" ? "success" : submissionBusy ? "warning" : review?.ready ? "success" : "neutral"}>{orchestration?.state ? text(orchestration.state) : review?.ready ? "Ready" : "Protected"}</PrototypeStatus>
           </div>
           <div className="ui-v2-phase2-technical-evidence__grid">
             <span><small>Transmission</small><strong>{isB2c ? "B2C reporting" : "B2B clearance"}</strong><em>Derived from the frozen server invoice profile</em></span>
             <span><small>Local SDK validation</small><strong>{validationPassed ? "Passed" : text(record?.sdk_validation_status, "Required")}</strong><em>{validationPassed ? "Current Phase 2 record is SDK-valid" : "Validate XML & signing before transmission"}</em></span>
-            <span><small>{simulation ? "Simulation gate" : "Pre-submit review"}</small><strong>{simulation ? validationPassed ? "SDK passed" : "SDK pending" : submission.review.isLoading ? "Checking" : review?.ready ? "Passed" : review ? "Blocked" : "Not available"}</strong><em>{simulation ? "Rust verifies the exact frozen snapshot again before queueing" : review?.summary || (submission.enabled ? "Server review is loading." : "Submission prerequisites are not complete.")}</em></span>
+            <span><small>{simulation ? "Test submission gate" : "Pre-submit review"}</small><strong>{simulation ? validationPassed ? "SDK passed" : "SDK pending" : submission.review.isLoading ? "Checking" : review?.ready ? "Passed" : review ? "Blocked" : "Not available"}</strong><em>{simulation ? "Rust verifies the exact frozen snapshot again before queueing" : review?.summary || (submission.enabled ? "Server review is loading." : "Submission prerequisites are not complete.")}</em></span>
             <span><small>Orchestration</small><strong>{text(orchestration?.state, submissionQueued ? "Queued" : "Not started")}</strong><em>{orchestration?.transport_status ? `Transport: ${orchestration.transport_status}` : orchestration?.invoice_counter_value ? `ICV ${orchestration.invoice_counter_value}` : "No legal chain reservation has been started from this page"}</em></span>
           </div>
           {!simulation && submission.review.error ? <div className="ui-v2-phase2-inline-empty"><CircleAlert size={16} /><strong>Production review unavailable</strong><span>{apiErrorMessage(submission.review.error, "The production pre-submit review could not be loaded.")}</span></div> : null}
@@ -237,7 +238,7 @@ export default function Phase2ProductionDocumentDetail({ business, detail, profi
             {!simulation ? <PrototypeButton size="sm" variant="quiet" disabled={!submission.enabled || submission.review.isFetching || submissionBusy} onClick={() => { void submission.review.refetch(); }}>Refresh production review</PrototypeButton> : null}
             <PrototypeButton size="sm" disabled={!canTransmit} title={!validationPassed ? "Validate XML & signing first." : !submissionLifecycleAllowed ? "The current server lifecycle does not allow submission." : !submissionPermissionAllowed ? "Your server policy does not allow this invoice action." : !simulation && review && !review.ready ? "Production pre-submit review is blocked." : !confirmationMatches ? "Enter the exact production confirmation phrase." : submissionQueued ? "This submission has already been queued from this page." : undefined} onClick={() => { void submission.submit.mutateAsync(simulation ? "" : confirmation).catch(() => undefined); }}><Send size={14} /> {submissionBusy ? "Submitting…" : submissionButtonLabel}</PrototypeButton>
           </div>
-          <p className="ui-v2-phase2-submit-security"><ShieldCheck size={13} /> Rust derives B2B clearance or B2C reporting from the snapshot-bound invoice profile and rechecks SDK evidence for this exact snapshot, profile binding, idempotency, and legal EGS chain state.{simulation ? " This test uses only the simulation API path and simulation CSID." : " Production permission and cutover approval are also required."}</p>
+          <p className="ui-v2-phase2-submit-security"><ShieldCheck size={13} /> Rust derives B2B clearance or B2C reporting from the snapshot-bound invoice profile and rechecks SDK evidence for this exact snapshot, profile binding, idempotency, and legal EGS chain state.{simulation ? ` This test uses the ${testName} API path and its test credential.` : " Production permission and cutover approval are also required."}</p>
         </section>
 
         {hasReportingLifecycle ? (

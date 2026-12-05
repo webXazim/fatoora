@@ -140,7 +140,9 @@ export default function Phase2Workspace({ business: activeBusinessAccount, route
     businessId: activeBusinessId,
   });
 
-  const phase2ScopedRead = (activeNav === "zatca-simulation" || phase2DraftEnvironment === "simulation") ? phase2ProductionRead.simulationModel : phase2ProductionRead;
+  const testEnvironment = phase2DraftEnvironment === "sandbox" ? "sandbox" : "simulation";
+  const phase2ScopedRead = phase2DraftEnvironment !== "production" && ["builder", "e-invoicing-detail", "submission-attempt"].includes(activeNav)
+    ? phase2ProductionRead.testModel(testEnvironment) : phase2ProductionRead;
   const companyScope = zatcaWorkspaceAccess.zatcaScopes.some((scope) => scope.scopeKind === "company");
   const visibleDevices = phase2ScopedRead.deviceData.devices.filter((device) => phase2EgsAllowed(zatcaWorkspaceAccess, device.id, device.branchId));
   const visibleBranches = new Set(visibleDevices.map((device) => device.branchId));
@@ -153,7 +155,7 @@ export default function Phase2Workspace({ business: activeBusinessAccount, route
   const invoiceIds = new Set(invoices.map((invoice) => invoice.id));
   const scopedPhase2AccountingData = { ...phase2ScopedRead.accountingData, invoices,
     submissionEvents: phase2ScopedRead.accountingData.submissionEvents.filter((event) => invoiceIds.has(event.invoiceId)) };
-  const phase2ListNav = phase2DraftEnvironment === "simulation" ? "zatca-simulation" : "e-invoicing";
+  const phase2ListNav = phase2DraftEnvironment !== "production" ? "zatca-simulation" : "e-invoicing";
   const setActiveNav = (nav: string) => open({ activeNav: nav });
   const setSelectedPhase2DeviceId = (id: string) => open({ activeNav: "device-management", selectedPhase2DeviceId: id });
   const setSelectedPhase2BranchId = (id: string) => open({ activeNav: "branch-management", selectedPhase2BranchId: id });
@@ -166,8 +168,8 @@ export default function Phase2Workspace({ business: activeBusinessAccount, route
 
   function openPhase2Lifecycle(id: string) {
     const document = phase2ProductionRead.documents.find((entry) => entry.id === id);
-    const simulation = document?.zatca_environment === "simulation" || (!document && activeNav === "zatca-simulation");
-    open({ activeNav: "e-invoicing-detail", selectedPhase2InvoiceId: id, phase2DraftEnvironment: simulation ? "simulation" : "production" });
+    const environment = document?.zatca_environment;
+    open({ activeNav: "e-invoicing-detail", selectedPhase2InvoiceId: id, phase2DraftEnvironment: environment === "sandbox" || environment === "simulation" ? environment : environment === "production" ? environment : phase2DraftEnvironment });
   }
 
   function openPhase2SubmissionAttempt(invoiceId: string, eventId?: string) {
@@ -176,7 +178,7 @@ export default function Phase2Workspace({ business: activeBusinessAccount, route
 
   function openBuilder(type: string, source = "new-document", invoiceId = "", profileId = "") {
     open({ activeNav: "builder", builderTypeId: type, phase2BuilderExistingInvoiceId: invoiceId,
-      phase2BuilderProfileId: profileId, phase2DraftEnvironment: source === "zatca-simulation" ? "simulation" : phase2DraftEnvironment });
+      phase2BuilderProfileId: profileId, phase2DraftEnvironment: source === "zatca-simulation" ? testEnvironment : phase2DraftEnvironment });
   }
   function renderPhase2Onboarding() {
     return <Phase2OnboardingEntry business={activeBusinessAccount} selectedProfile={phase2ProductionSetup.profile} branches={phase2IssuingBranchesAuthority.branches} setup={phase2ProductionSetup.data} loading={phase2ProductionSetup.isLoading || phase2IssuingBranchesAuthority.isLoading} setupError={phase2ProductionSetup.error || phase2IssuingBranchesAuthority.error ? "We could not check your setup progress." : undefined} canManage={zatcaWorkspaceAccess.zatcaPermissions.includes("zatca.setup.manage")} onOpenBusiness={openPhase2BusinessProfile} onOpenSetup={() => setActiveNav("setup")} onOpenUnits={() => openPhase2Devices()} onOpenBranches={() => openPhase2Branches()} onOpenSimulation={() => setActiveNav("zatca-simulation")} onRefresh={() => { void Promise.all([phase2ProductionRead.refetch(), phase2IssuingBranchesAuthority.refresh(), ...(phase2ProductionSetup.enabled ? [phase2ProductionSetup.refetch()] : [])]); }} />;
@@ -189,7 +191,7 @@ export default function Phase2Workspace({ business: activeBusinessAccount, route
   if (activeNav === "zatca-simulation") {
     const visibleProfiles = phase2ProductionRead.profiles.filter((profile) => phase2EgsAllowed(zatcaWorkspaceAccess, profile.device_id || profile.id, profile.issuing_branch || undefined));
     const visibleProfileIds = new Set(visibleProfiles.map((profile) => profile.id));
-    return <Phase2Simulation key={activeBusinessId} canPrepare={zatcaWorkspaceAccess.zatcaPermissions.includes("zatca.document.prepare")} onOpenProduction={() => setActiveNav("e-invoicing")} business={activeBusinessAccount} profiles={visibleProfiles} branches={phase2IssuingBranchesAuthority.branches.filter((branch) => phase2BranchAllowed(zatcaWorkspaceAccess, branch.id) || visibleProfiles.some((profile) => profile.issuing_branch === branch.id))} documents={phase2ProductionRead.documents.filter((document) => visibleProfileIds.has(String(document.metadata?.zatca_profile_id || document.metadata?.integration_profile_id || "")))} canManage={zatcaWorkspaceAccess.zatcaPermissions.includes("zatca.setup.manage")} onRefresh={() => { void Promise.all([phase2ProductionRead.refetch(), phase2IssuingBranchesAuthority.refresh()]); }} onOpenBusiness={openPhase2BusinessProfile} onOpenBranches={() => openPhase2Branches()} onOpenInvoice={(profile, unitId) => openBuilder(profile === "standard" ? "zatca-b2b" : "zatca-b2c", "zatca-simulation", "", unitId)} onOpenDocument={openPhase2Lifecycle} />;
+    return <Phase2Simulation key={activeBusinessId} environment={testEnvironment} onChangeEnvironment={(environment) => open({ activeNav: "zatca-simulation", phase2DraftEnvironment: environment })} canPrepare={zatcaWorkspaceAccess.zatcaPermissions.includes("zatca.document.prepare")} onOpenProduction={() => open({ activeNav: "e-invoicing", phase2DraftEnvironment: "production" })} business={activeBusinessAccount} profiles={visibleProfiles} branches={phase2IssuingBranchesAuthority.branches.filter((branch) => phase2BranchAllowed(zatcaWorkspaceAccess, branch.id) || visibleProfiles.some((profile) => profile.issuing_branch === branch.id))} documents={phase2ProductionRead.documents.filter((document) => visibleProfileIds.has(String(document.metadata?.zatca_profile_id || document.metadata?.integration_profile_id || "")))} canManage={zatcaWorkspaceAccess.zatcaPermissions.includes("zatca.setup.manage")} onRefresh={() => { void Promise.all([phase2ProductionRead.refetch(), phase2IssuingBranchesAuthority.refresh()]); }} onOpenBusiness={openPhase2BusinessProfile} onOpenBranches={() => openPhase2Branches()} onOpenInvoice={(profile, unitId) => openBuilder(profile === "standard" ? "zatca-b2b" : "zatca-b2c", "zatca-simulation", "", unitId)} onOpenDocument={openPhase2Lifecycle} />;
   }
   const needsFirstSetup = activeBusinessAccount && !phase2OnboardingProgress({ business: activeBusinessAccount, profile: phase2ProductionSetup.profile, setup: phase2ProductionSetup.data, branches: phase2IssuingBranchesAuthority.branches }).ready && !phase2ProductionRead.documents.some((document) => document.document_mode === "zatca_phase2_production" && document.zatca_submission_reference && !document.metadata?.zatca_compliance_sample);
   if (needsFirstSetup && ["overview", "e-invoicing", "new-document"].includes(activeNav)) return renderPhase2Onboarding();

@@ -218,6 +218,7 @@ def main() -> int:
 
     current = parse_values(lines)
     preview = inputs.get("FATOORA_PREVIEW_MODE", "false").lower() in TRUE_VALUES
+    preview_phase2 = preview and inputs.get("FATOORA_PREVIEW_PHASE2", "false").lower() in TRUE_VALUES
     was_preview = current.get("FATOORA_PREVIEW_MODE", "false").lower() in TRUE_VALUES
     if preview and current.get("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT", "false").lower() in TRUE_VALUES:
         parser.error("Preview mode cannot be enabled while live ZATCA transport is configured.")
@@ -242,6 +243,7 @@ def main() -> int:
     )
     known = {
         "FATOORA_PREVIEW_MODE": str(preview).lower(),
+        "FATOORA_PREVIEW_PHASE2": str(preview_phase2).lower(),
         "APP_DOMAIN": domain,
         "ALLOWED_HOSTS": domain,
         "CSRF_TRUSTED_ORIGINS": public_url + admin_origin,
@@ -256,7 +258,8 @@ def main() -> int:
     }
     if preview:
         known.update(
-            ZATCA_PHASE2_ENABLED="false",
+            ZATCA_PHASE2_ENABLED=str(preview_phase2).lower(),
+            ZATCA_PHASE2_RUNTIME_MODE="development",
             ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT="false",
             BILLING_PROVIDER_DEFAULT="invoice",
             BILLING_INVOICE_PAYMENT_METHODS="",
@@ -265,6 +268,7 @@ def main() -> int:
     elif was_preview:
         known.update(
             ZATCA_PHASE2_ENABLED="true",
+            ZATCA_PHASE2_RUNTIME_MODE="production",
             BILLING_INVOICE_PAYMENT_METHODS="bank-transfer",
             BILLING_TEST_PLAN_ACTIVATION="false",
         )
@@ -383,7 +387,7 @@ def main() -> int:
     print("Generated application, database, delivery, ZATCA, and RS256 JWT keys where needed.")
     print("No secret values were printed.")
     if preview:
-        print("Preview mode. Before production, configure encrypted backups, billing, and Phase 2 signing and acceptance.")
+        print("Preview mode. Before production, configure encrypted backups and billing, and complete Phase 2 acceptance.")
     if remaining:
         print("\nStill required before deployment:")
         for item in remaining:

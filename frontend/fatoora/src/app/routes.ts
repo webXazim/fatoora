@@ -6,7 +6,7 @@ export type FatooraRoute = {
   businessAdministrationSection?: BusinessSection;
   activeBusinessId?: string;
   builderTypeId?: string;
-  phase2DraftEnvironment?: "production" | "simulation";
+  phase2DraftEnvironment?: "production" | "simulation" | "sandbox";
   phase2BuilderExistingInvoiceId?: string;
   phase2BuilderProfileId?: string;
   partyFormMode?: "create" | "edit";
@@ -154,16 +154,17 @@ export function parseFatooraRoute(pathname: string, basePath = ""): FatooraRoute
     if (second === "builder") {
       return { ...base, activeNav: "builder", builderTypeId: third || "zatca-b2b", phase2BuilderExistingInvoiceId: fourth || undefined };
     }
-    if (second === "simulation" && third === "builder") {
-      if (fifth === "unit" && sixth) return { ...base, activeNav: "builder", phase2DraftEnvironment: "simulation", builderTypeId: fourth || "zatca-b2b", phase2BuilderProfileId: sixth };
-      return { ...base, activeNav: "builder", phase2DraftEnvironment: "simulation", builderTypeId: fourth || "zatca-b2b", phase2BuilderExistingInvoiceId: fifth || undefined };
+    if ((second === "simulation" || second === "sandbox") && third === "builder") {
+      if (fifth === "unit" && sixth) return { ...base, activeNav: "builder", phase2DraftEnvironment: second, builderTypeId: fourth || "zatca-b2b", phase2BuilderProfileId: sixth };
+      return { ...base, activeNav: "builder", phase2DraftEnvironment: second, builderTypeId: fourth || "zatca-b2b", phase2BuilderExistingInvoiceId: fifth || undefined };
     }
-    if (second === "simulation" && third === "e-invoicing" && fourth) {
-      return { ...base, activeNav: "e-invoicing-detail", phase2DraftEnvironment: "simulation", selectedPhase2InvoiceId: fourth };
+    if ((second === "simulation" || second === "sandbox") && third === "e-invoicing" && fourth) {
+      return { ...base, activeNav: "e-invoicing-detail", phase2DraftEnvironment: second, selectedPhase2InvoiceId: fourth };
     }
-    if (second === "simulation" && third === "submissions" && fourth && fifth === "attempts") {
-      return { ...base, activeNav: "submission-attempt", phase2DraftEnvironment: "simulation", selectedPhase2InvoiceId: fourth, selectedPhase2SubmissionEventId: sixth && sixth !== "latest" ? sixth : "" };
+    if ((second === "simulation" || second === "sandbox") && third === "submissions" && fourth && fifth === "attempts") {
+      return { ...base, activeNav: "submission-attempt", phase2DraftEnvironment: second, selectedPhase2InvoiceId: fourth, selectedPhase2SubmissionEventId: sixth && sixth !== "latest" ? sixth : "" };
     }
+    if (second === "sandbox" || second === "simulation") return { ...base, activeNav: "zatca-simulation", phase2DraftEnvironment: second };
     return { ...base, activeNav: zatcaAliases[second] ?? "overview" };
   }
 
@@ -196,14 +197,15 @@ export function buildFatooraPath(state: FatooraRoute, basePath = "") {
     path = `/businesses/${encode(state.activeBusinessId || "")}/administration/${state.businessAdministrationSection || "profile"}`;
   } else if (state.activeNav === "billing") path = "/billing";
   else if (state.documentEnvironment === "zatca") {
-    if (state.activeNav === "e-invoicing-detail") path = `/zatca${state.phase2DraftEnvironment === "simulation" ? "/simulation" : ""}/e-invoicing/${encode(state.selectedPhase2InvoiceId)}`;
-    else if (state.activeNav === "submission-attempt") path = `/zatca${state.phase2DraftEnvironment === "simulation" ? "/simulation" : ""}/submissions/${encode(state.selectedPhase2InvoiceId)}/attempts/${encode(state.selectedPhase2SubmissionEventId || "latest")}`;
+    const testPath = state.phase2DraftEnvironment === "sandbox" || state.phase2DraftEnvironment === "simulation" ? `/${state.phase2DraftEnvironment}` : "";
+    if (state.activeNav === "e-invoicing-detail") path = `/zatca${testPath}/e-invoicing/${encode(state.selectedPhase2InvoiceId)}`;
+    else if (state.activeNav === "submission-attempt") path = `/zatca${testPath}/submissions/${encode(state.selectedPhase2InvoiceId)}/attempts/${encode(state.selectedPhase2SubmissionEventId || "latest")}`;
     else if (state.activeNav === "device-management") path = `/zatca/invoicing-units${state.selectedPhase2DeviceId ? `/${encode(state.selectedPhase2DeviceId)}` : ""}`;
     else if (state.activeNav === "branch-management") path = `/zatca/branches${state.selectedPhase2BranchId ? `/${encode(state.selectedPhase2BranchId)}` : ""}`;
     else if (state.activeNav === "builder") {
-      path = `${state.phase2DraftEnvironment === "simulation" ? "/zatca/simulation/builder" : "/zatca/builder"}/${encode(state.builderTypeId || "zatca-b2b")}${state.phase2BuilderExistingInvoiceId ? `/${encode(state.phase2BuilderExistingInvoiceId)}` : state.phase2DraftEnvironment === "simulation" && state.phase2BuilderProfileId ? `/unit/${encode(state.phase2BuilderProfileId)}` : ""}`;
+      path = `${`/zatca${testPath}/builder`}/${encode(state.builderTypeId || "zatca-b2b")}${state.phase2BuilderExistingInvoiceId ? `/${encode(state.phase2BuilderExistingInvoiceId)}` : testPath && state.phase2BuilderProfileId ? `/unit/${encode(state.phase2BuilderProfileId)}` : ""}`;
     } else {
-      const navPath = zatcaPaths[state.activeNav] ?? state.activeNav;
+      const navPath = state.activeNav === "zatca-simulation" && testPath ? testPath.slice(1) : (zatcaPaths[state.activeNav] ?? state.activeNav);
       path = navPath ? `/zatca/${navPath}` : "/zatca";
     }
   } else {

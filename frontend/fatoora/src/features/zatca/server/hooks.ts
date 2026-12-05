@@ -39,9 +39,9 @@ export function usePhase2ProductionReadModel(input: {
     documentRows.filter((document) => document.zatca_environment === "production" && document.document_mode === "zatca_phase2_production"),
     profileRows.filter((profile) => profile.environment === "production"), input.business,
   );
-  const simulationModel = buildPhase2ProductionReadModel(
-    documentRows.filter((document) => document.zatca_environment === "simulation"),
-    profileRows.filter((profile) => profile.environment === "simulation"), input.business,
+  const testModel = (environment: "sandbox" | "simulation") => buildPhase2ProductionReadModel(
+    documentRows.filter((document) => document.zatca_environment === environment),
+    profileRows.filter((profile) => profile.environment === environment), input.business,
   );
 
   return {
@@ -49,7 +49,7 @@ export function usePhase2ProductionReadModel(input: {
     documents: documentRows,
     profiles: profileRows,
     ...mapped,
-    simulationModel,
+    testModel,
     isLoading: enabled && (documents.isLoading || profiles.isLoading),
     isFetching: documents.isFetching || profiles.isFetching,
     error: documents.error ?? profiles.error ?? null,
@@ -93,7 +93,7 @@ export function usePhase2ProductionSubmission(input: {
   business: BusinessAccount | null;
   documentId: string;
   profileId?: string;
-  environment?: "production" | "simulation";
+  environment?: "production" | "simulation" | "sandbox";
 }) {
   const businessId = input.business?.id || "";
   const documentId = input.documentId || "";
@@ -104,7 +104,7 @@ export function usePhase2ProductionSubmission(input: {
   const review = useQuery({
     queryKey: ["zatca", businessId, "phase2-production-submit-review", documentId, profileId],
     queryFn: () => getPhase2ProductionSubmitReviewApi(documentId, profileId),
-    enabled: enabled && input.environment !== "simulation",
+    enabled: enabled && input.environment !== "simulation" && input.environment !== "sandbox",
     staleTime: 3_000,
     refetchOnWindowFocus: true,
   });
@@ -218,7 +218,7 @@ export function usePhase2ProductionSetup(input: {
   business: BusinessAccount | null;
   profiles: import("./types").Phase2IntegrationProfile[];
   selectedProfileId?: string;
-  environment?: "production" | "simulation";
+  environment?: "production" | "simulation" | "sandbox";
 }) {
   const businessId = input.business?.id || "";
   const profile = selectPhase2ProductionSetupProfile(input.profiles.filter(profile => profile.business === businessId), input.selectedProfileId, input.environment);
@@ -235,7 +235,7 @@ export function usePhase2ProductionSetup(input: {
     refetchInterval: (current) => {
       const onboarding = String(current.state.data?.profile?.onboarding_status || "").toLowerCase();
       const readiness = String(current.state.data?.readiness?.status || "").toLowerCase();
-      if (input.environment === "simulation" && !current.state.data?.profile?.production_csid_reference_masked) return 5_000;
+      if ((input.environment === "simulation" || input.environment === "sandbox") && !current.state.data?.profile?.production_csid_reference_masked) return 5_000;
       return onboarding === "in_progress" || readiness === "ready_to_complete_onboarding" ? 2_000 : false;
     },
   });

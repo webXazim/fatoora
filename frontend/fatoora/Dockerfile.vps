@@ -10,7 +10,7 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
 COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
-RUN npm run verify:production-freeze
+RUN npm run test:routes
 RUN npm run build
 
 FROM nginx:1.27-alpine

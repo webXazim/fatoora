@@ -10,15 +10,14 @@ test("retained Phase 1 links resolve to the invoice workspace", () => {
   assert.equal(buildFatooraPath(route), "/phase-1/register/invoice-123");
 });
 
-test("Phase 2 simulation stays isolated when opening a draft or a submission attempt", () => {
-  for (const href of [
-    "/zatca/simulation/builder/zatca-b2c/unit/egs-1",
-    "/zatca/simulation/e-invoicing/invoice-123",
-    "/zatca/simulation/submissions/invoice-123/attempts/attempt-1",
-  ]) {
-    const route = parseFatooraRoute(href);
-    assert.equal(route.phase2DraftEnvironment, "simulation");
-    assert.equal(buildFatooraPath(route), href);
+test("Phase 2 sandbox and simulation keep their environment through every test route", () => {
+  for (const environment of ["sandbox", "simulation"]) {
+    for (const suffix of ["", "/builder/zatca-b2c/unit/egs-1", "/e-invoicing/invoice-123", "/submissions/invoice-123/attempts/attempt-1"]) {
+      const href = `/zatca/${environment}${suffix}`;
+      const route = parseFatooraRoute(href);
+      assert.equal(route.phase2DraftEnvironment, environment);
+      assert.equal(buildFatooraPath(route), href);
+    }
   }
 });
 

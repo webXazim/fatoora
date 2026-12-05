@@ -105,14 +105,26 @@ age-keygen -y cs-fatoora-backup.agekey
 
 For initial testing with mail and a configured Cloudflare tunnel, set
 `FATOORA_PREVIEW_MODE=true` in `.env` and run the deploy command below. Use
-test data. Preview runs Phase 1 with test plan activation, disables payment
-methods and Phase 2, and skips encrypted pre-deployment backups. The staged SDK
-ZIP is still required by the release image build.
+test data. Preview enables test plan activation, disables payment methods,
+and skips encrypted pre-deployment backups. The staged SDK ZIP is required
+by the release image build.
 
-Before production, set `FATOORA_PREVIEW_MODE=false` in `.env`, configure the
-backup recipient and payment information, and run deploy to initialize the
-Phase 2 signing token. Complete the production acceptance checks before
-enabling live transport. [Go-live acceptance](PHASE2_GO_LIVE_ACCEPTANCE.md)
+For connected Phase 2 tests, also set `FATOORA_PREVIEW_PHASE2=true` in `.env`.
+Deploy initializes the signing token and prepares the active runtime in
+development mode with production transport disabled. Provision the selected
+environment's signing trust and CRLs, then choose **Integration Sandbox** or
+**FATOORA Simulation** in the Phase 2 testing workspace. Use that environment's
+OTP. After the test EGS has cleared a standard invoice and reported a simplified
+invoice for the enabled lanes, run the evidence audit for its profile and
+environment. [Connected testing and trust setup](ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md)
+
+Before production, set `FATOORA_PREVIEW_MODE=false` and
+`FATOORA_PREVIEW_PHASE2=false` in `.env`, configure the backup recipient and
+payment information, and run deploy. Deploy prepares the runtime for production
+onboarding with taxpayer invoice transport disabled. Onboard a separate
+production EGS with its own OTP and complete the production acceptance checks
+before enabling both live transport controls.
+[Go-live acceptance](PHASE2_GO_LIVE_ACCEPTANCE.md)
 
 Run the same command on first deployment and each update.
 

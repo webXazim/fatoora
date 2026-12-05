@@ -22,13 +22,13 @@ profile in the selected test environment. Run its own onboarding, compliance
 scenarios, clearance, and reporting against that environment before production
 onboarding. Use the official SDK in all lanes.
 
-In the product, open **ZATCA Phase 2 → Simulation Testing**. Create a separate
-simulation EGS for an active issuing branch. In FATOORA's Simulation Portal,
-generate the OTP for that device and enter it in the product; never put it in
-Git, a ticket, or a chat. The server generates the simulation key/CSR inside the
-protected module, requests the Compliance CSID, then runs the required isolated standard and
-simplified invoice/note compliance samples. After all required checks pass,
-request the simulation Production CSID. Create one standard and one simplified
+In the product, open **ZATCA Phase 2 → Simulation** and choose **Integration
+Sandbox** or **FATOORA Simulation**. Create a test EGS for an active issuing
+branch. Enter the OTP for that environment in the product. The server generates
+the test key and CSR inside the protected module, requests the Compliance CSID,
+then runs the required isolated standard and simplified invoice and note
+compliance samples. After all required checks pass, request the test credential.
+Create one standard and one simplified
 test invoice, select **Validate XML & signing**, wait for the background SDK
 job to pass, then submit each document. Confirm ZATCA clearance for the
 standard invoice and reporting for the simplified invoice in the document
@@ -76,7 +76,8 @@ The active `ZatcaPhase2RuntimeControl` database row is a separate control.
 For an existing installation, update that row in Django admin to enable
 Phase 2, set `runtime_mode=production`, require SDK validation, and keep
 `allow_live_transport=false`. `.env.production` changes alone do not update an
-already seeded row. Confirm the active row in **Production Controls** and the
+already seeded row. Deploy automatically prepares the row when switching from
+VPS preview to production onboarding. Confirm the active row in **Production Controls** and the
 overview before attempting production onboarding. Do not enable both live
 transport gates until the selected EGS passes the cutover check and receives
 approval. After approval, set `ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT=true` in the

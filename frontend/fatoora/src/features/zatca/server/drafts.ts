@@ -94,7 +94,7 @@ function correctionBoundProfileId(document?: Document | null): string {
   return text(metadata.zatca_profile_id || metadata.integration_profile_id);
 }
 
-function selectProfile(profiles: Phase2IntegrationProfile[], payload: Phase2TaxInvoiceSubmitPayload, environment: "production" | "simulation", existing?: Document | null): Phase2IntegrationProfile | undefined {
+function selectProfile(profiles: Phase2IntegrationProfile[], payload: Phase2TaxInvoiceSubmitPayload, environment: "production" | "simulation" | "sandbox", existing?: Document | null): Phase2IntegrationProfile | undefined {
   const lockedProfileId = correctionBoundProfileId(existing);
   return profiles.find((profile) => String(profile.environment || "").toLowerCase() === environment
     && profile.is_active !== false
@@ -117,7 +117,7 @@ function buildItems(payload: Phase2TaxInvoiceSubmitPayload) {
   }));
 }
 
-function buildInputPayload(payload: Phase2TaxInvoiceSubmitPayload, profile: Phase2IntegrationProfile, lane: Phase2Lane, environment: "production" | "simulation", existing?: Document) {
+function buildInputPayload(payload: Phase2TaxInvoiceSubmitPayload, profile: Phase2IntegrationProfile, lane: Phase2Lane, environment: "production" | "simulation" | "sandbox", existing?: Document) {
   const existingInput = record(existing?.input_payload);
   const correctionReferenceKeys = ["reference_invoice_id", "reference_invoice_number", "reference_document_number", "source_document_id", "source_zatca_record_id", "billing_reference_id", "original_invoice_counter_value", "is_full_reversal"];
   const retainedCorrectionReferences = Object.fromEntries(correctionReferenceKeys.flatMap((key) => key in existingInput ? [[key, existingInput[key]]] : []));
@@ -171,7 +171,7 @@ export function usePhase2ProductionDraft(input: {
   business: BusinessAccount | null;
   lane: Phase2Lane;
   profiles: Phase2IntegrationProfile[];
-  environment?: "production" | "simulation";
+  environment?: "production" | "simulation" | "sandbox";
   existingDocument?: Document | null;
 }) {
   const queryClient = useQueryClient();

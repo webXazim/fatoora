@@ -246,6 +246,10 @@ echo "Running CS Fatoora document-output integrity gate after migrations..."
 "${compose[@]}" run --rm --no-deps web python manage.py audit_document_output_integrity --strict --issue-limit 100
 "${compose[@]}" run --rm --no-deps web python manage.py check_zatca_external_integrations_schema
 if [[ "$phase2_enabled" -eq 1 ]]; then
+  previous_preview="$(python3 -c 'import json; from pathlib import Path; p = Path("releases/deploy-state-latest.json"); print("yes" if p.is_file() and json.loads(p.read_text()).get("preview") is True else "no")')"
+  if [[ "$preview" -eq 1 || "$previous_preview" == yes ]]; then
+    "${compose[@]}" run --rm --no-deps web python manage.py prepare_zatca_runtime
+  fi
   "${compose[@]}" run --rm --no-deps web python manage.py check_rust_zatca_transport_readiness --strict
   "${compose[@]}" run --rm --no-deps web python manage.py check_rust_zatca_orchestration_readiness --strict
 fi

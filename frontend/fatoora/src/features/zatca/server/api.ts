@@ -35,11 +35,8 @@ export async function createPhase2ProductionProfileApi(input: Phase2IntegrationP
   return response.data as Phase2IntegrationProfile;
 }
 
-export async function createPhase2SimulationProfileApi(input: Phase2IntegrationProfileWriteInput): Promise<Phase2IntegrationProfile> {
-  const response = await apiClient.post("zatca/integration-profiles/", {
-    ...input,
-    environment: "simulation",
-  });
+export async function createPhase2TestProfileApi(input: Phase2IntegrationProfileWriteInput & { environment: "simulation" | "sandbox" }): Promise<Phase2IntegrationProfile> {
+  const response = await apiClient.post("zatca/integration-profiles/", input);
   return response.data as Phase2IntegrationProfile;
 }
 
