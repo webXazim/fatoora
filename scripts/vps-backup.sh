@@ -59,7 +59,13 @@ test -s "$work/postgres.dump"
 tar -tzf "$work/private-media.tar.gz" >/dev/null
 
 files=(postgres.dump private-media.tar.gz environment.env cloudflare-tunnel-token)
-signer_backend="$("${compose[@]}" exec -T rust-worker-zatca-orchestrator sh -c 'printf "%s" "${RUST_ZATCA_SIGNER_BACKEND:-legacy}"')"
+signer_backend=""
+running_phase2="$("${compose[@]}" exec -T web sh -c 'printf "%s" "${ZATCA_PHASE2_ENABLED:-true}"')"
+case "${running_phase2,,}" in
+  1|true|yes|on)
+    signer_backend="$("${compose[@]}" exec -T rust-worker-zatca-orchestrator sh -c 'printf "%s" "${RUST_ZATCA_SIGNER_BACKEND:-legacy}"')"
+    ;;
+esac
 if [[ "$signer_backend" == "pkcs11" ]]; then
   module="$("${compose[@]}" exec -T rust-worker-zatca-orchestrator sh -c 'printf "%s" "$RUST_ZATCA_PKCS11_LIBRARY"')"
   [[ "$module" == */libsofthsm2.so ]] || { echo "Configure a qualified provider-specific backup for this hardware token before publishing a system backup." >&2; exit 1; }

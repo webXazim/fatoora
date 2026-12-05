@@ -210,6 +210,34 @@ def test_vps_generate_only_initializes_without_external_inputs(tmp_path, monkeyp
     assert b"JWT_SIGNING_KEY_B64=test-private" in runtime.read_bytes()
 
 
+def test_vps_preview_requires_mail_but_defers_billing_backup_and_phase2(tmp_path, monkeypatch):
+    setup = runpy.run_path(str(ROOT / "scripts/configure-vps.py"))["main"]
+    monkeypatch.setitem(setup.__globals__, "generate_jwt_keypair", lambda: ("test-private", "test-public"))
+    runtime = tmp_path / ".env.production"
+    inputs = tmp_path / ".env"
+    seed = (
+        "CS_MAILER_API_KEY=cs_live_synthetic\nDEFAULT_FROM_EMAIL=mailer@fatoora.invalid\n"
+        "CLOUDFLARE_TUNNEL_TOKEN=syntheticTunnelToken\n"
+    )
+    inputs.write_text(seed + "FATOORA_PREVIEW_MODE=true\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["configure-vps", "--non-interactive", "--env-file", str(runtime)])
+    assert setup() == 0
+    parse = setup.__globals__["parse_values"]
+    preview = parse(runtime.read_text(encoding="utf-8").splitlines())
+    assert preview["ZATCA_PHASE2_ENABLED"] == "false"
+    assert preview["ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"] == "false"
+    assert preview["BILLING_TEST_PLAN_ACTIVATION"] == "true"
+    assert preview["BILLING_INVOICE_PAYMENT_METHODS"] == ""
+    inputs.write_text(seed + "FATOORA_PREVIEW_MODE=false\n", encoding="utf-8")
+    assert setup() == 2
+    production = parse(runtime.read_text(encoding="utf-8").splitlines())
+    assert production["ZATCA_PHASE2_ENABLED"] == "true"
+    assert production["ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"] == "false"
+    assert production["BILLING_TEST_PLAN_ACTIVATION"] == "false"
+    assert production["BILLING_INVOICE_PAYMENT_METHODS"] == "bank-transfer"
+    assert preview["DB_PASSWORD"] == production["DB_PASSWORD"]
+
+
 def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_keys(tmp_path, monkeypatch, capsys):
     setup = runpy.run_path(str(ROOT / "scripts/configure-vps.py"))["main"]
     monkeypatch.setitem(setup.__globals__, "generate_jwt_keypair", lambda: ("test-private", "test-public"))

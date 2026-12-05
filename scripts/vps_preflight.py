@@ -130,6 +130,10 @@ def main() -> int:
         if not file_is_private(ENV_PATH):
             failures.append(".env.production must have mode 600")
 
+    raw_preview = env.get("FATOORA_PREVIEW_MODE", "false").lower()
+    preview = raw_preview in {"1", "true", "yes", "on"}
+    if not preview and raw_preview not in {"0", "false", "no", "off"}:
+        failures.append("FATOORA_PREVIEW_MODE must be a boolean")
     required = (
         "COMPOSE_PROJECT_NAME",
         "APP_DOMAIN",
@@ -148,8 +152,9 @@ def main() -> int:
         "CS_MAILER_API_URL",
         "CS_MAILER_API_KEY",
         "DEFAULT_FROM_EMAIL",
-        "BACKUP_AGE_RECIPIENT",
     )
+    if not preview:
+        required += ("BACKUP_AGE_RECIPIENT",)
     for key in required:
         value = env.get(key, "").strip()
         if not value:
@@ -234,7 +239,7 @@ def main() -> int:
     if billing_provider == "invoice":
         methods = {value.strip().lower().replace("_", "-") for value in env.get("BILLING_INVOICE_PAYMENT_METHODS", "").split(",") if value.strip()}
         unsupported = methods - {"bank-transfer", "paypal"}
-        if not methods:
+        if not methods and not preview:
             failures.append("BILLING_INVOICE_PAYMENT_METHODS must enable bank-transfer and/or paypal")
         if unsupported:
             failures.append(f"BILLING_INVOICE_PAYMENT_METHODS contains unsupported methods: {', '.join(sorted(unsupported))}")
@@ -340,6 +345,11 @@ def main() -> int:
     if raw_live_zatca not in bool_values:
         failures.append("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT must be a boolean")
     live_zatca = raw_live_zatca in true_values
+    if preview:
+        if phase2_enabled or live_zatca:
+            failures.append("Preview mode requires Phase 2 and live ZATCA transport to be disabled")
+        if billing_provider != "invoice" or env.get("BILLING_INVOICE_PAYMENT_METHODS", "").strip() or env.get("BILLING_TEST_PLAN_ACTIVATION", "").lower() not in true_values:
+            failures.append("Preview mode requires test activation with payment methods disabled")
 
     if live_zatca and runtime_mode != "production":
         failures.append("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT requires production runtime mode")
@@ -533,7 +543,7 @@ def main() -> int:
     if cloudflared_image.endswith(":latest") or ":" not in cloudflared_image:
         failures.append("CLOUDFLARED_IMAGE must use an explicit reviewed version, never latest")
 
-    if not env.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
+    if not preview and not env.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
         failures.append("BACKUP_AGE_RECIPIENT must be an age public recipient")
 
     if not TOKEN_PATH.is_file() or not TOKEN_PATH.read_text(encoding="utf-8").strip():

@@ -103,6 +103,17 @@ age-keygen -y cs-fatoora-backup.agekey
 
 ## 4. Deploy and verify
 
+For initial testing with mail and a configured Cloudflare tunnel, set
+`FATOORA_PREVIEW_MODE=true` in `.env` and run the deploy command below. Use
+test data. Preview runs Phase 1 with test plan activation, disables payment
+methods and Phase 2, and skips encrypted pre-deployment backups. The staged SDK
+ZIP is still required by the release image build.
+
+Before production, set `FATOORA_PREVIEW_MODE=false` in `.env`, configure the
+backup recipient and payment information, and run deploy to initialize the
+Phase 2 signing token. Complete the production acceptance checks before
+enabling live transport. [Go-live acceptance](PHASE2_GO_LIVE_ACCEPTANCE.md)
+
 Run the same command on first deployment and each update.
 
 ```bash

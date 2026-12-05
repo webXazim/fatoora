@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 from getpass import getpass
+import json
 import os
 from pathlib import Path
 import re
@@ -216,6 +217,18 @@ def main() -> int:
     lines = [line for line in lines if not re.match(r"^\s*CLOUDFLARE_TUNNEL_TOKEN\s*=", line)]
 
     current = parse_values(lines)
+    preview = inputs.get("FATOORA_PREVIEW_MODE", "false").lower() in TRUE_VALUES
+    was_preview = current.get("FATOORA_PREVIEW_MODE", "false").lower() in TRUE_VALUES
+    if preview and current.get("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT", "false").lower() in TRUE_VALUES:
+        parser.error("Preview mode cannot be enabled while live ZATCA transport is configured.")
+    deploy_state = env_path.parent / "releases/deploy-state-latest.json"
+    if preview and deploy_state.is_file():
+        try:
+            deployed_preview = json.loads(deploy_state.read_text(encoding="utf-8")).get("preview") is True
+        except (OSError, ValueError):
+            deployed_preview = False
+        if not deployed_preview:
+            parser.error("Preview mode is for initial deployment. It cannot downgrade a deployed production environment.")
     current_domain = current.get("APP_DOMAIN", "")
     domain = args.domain or (DEFAULT_DOMAIN if unresolved(current_domain) else current_domain)
     domain = domain.strip().lower().rstrip(".")
@@ -228,6 +241,7 @@ def main() -> int:
         if current.get("DOCGEN_SSH_ADMIN_ENABLED", "").lower() in TRUE_VALUES else ""
     )
     known = {
+        "FATOORA_PREVIEW_MODE": str(preview).lower(),
         "APP_DOMAIN": domain,
         "ALLOWED_HOSTS": domain,
         "CSRF_TRUSTED_ORIGINS": public_url + admin_origin,
@@ -240,6 +254,20 @@ def main() -> int:
         "DOCGEN_HOST_UID": str(deploy_uid),
         "DOCGEN_HOST_GID": str(deploy_gid),
     }
+    if preview:
+        known.update(
+            ZATCA_PHASE2_ENABLED="false",
+            ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT="false",
+            BILLING_PROVIDER_DEFAULT="invoice",
+            BILLING_INVOICE_PAYMENT_METHODS="",
+            BILLING_TEST_PLAN_ACTIVATION="true",
+        )
+    elif was_preview:
+        known.update(
+            ZATCA_PHASE2_ENABLED="true",
+            BILLING_INVOICE_PAYMENT_METHODS="bank-transfer",
+            BILLING_TEST_PLAN_ACTIVATION="false",
+        )
     if args.cloudflared_version:
         known["CLOUDFLARED_IMAGE"] = f"cloudflare/cloudflared:{args.cloudflared_version}"
     elif unresolved(current.get("CLOUDFLARED_IMAGE", "")):
@@ -283,8 +311,9 @@ def main() -> int:
     external_prompts = [
         ("CS_MAILER_API_KEY", "CS Mailer production sending key (cs_live_...)", True),
         ("DEFAULT_FROM_EMAIL", "Verified From address, e.g. CS Fatoora <noreply@yourdomain.com>", False),
-        ("BACKUP_AGE_RECIPIENT", "Offline age public recipient beginning with age1", False),
     ]
+    if not preview:
+        external_prompts.append(("BACKUP_AGE_RECIPIENT", "Offline age public recipient beginning with age1", False))
     methods = {
         method.strip().lower().replace("_", "-")
         for method in values.get("BILLING_INVOICE_PAYMENT_METHODS", "").split(",")
@@ -331,7 +360,7 @@ def main() -> int:
     remaining.extend(f"{key} (restore the missing half of the existing JWT keypair)" for key in missing_jwt_keys)
     if "CS_MAILER_API_KEY" not in remaining and not final.get("CS_MAILER_API_KEY", "").startswith("cs_live_"):
         remaining.append("CS_MAILER_API_KEY (must begin with cs_live_)")
-    if not final.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
+    if not preview and not final.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
         if "BACKUP_AGE_RECIPIENT" not in remaining:
             remaining.append("BACKUP_AGE_RECIPIENT (must begin with age1)")
     if not token and not previous_token:
@@ -353,6 +382,8 @@ def main() -> int:
     print(f"Configured known production values for https://{domain}")
     print("Generated application, database, delivery, ZATCA, and RS256 JWT keys where needed.")
     print("No secret values were printed.")
+    if preview:
+        print("Preview mode. Before production, configure encrypted backups, billing, and Phase 2 signing and acceptance.")
     if remaining:
         print("\nStill required before deployment:")
         for item in remaining:

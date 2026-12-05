@@ -38,8 +38,8 @@ import subprocess
 import sys
 commit=sys.argv[1]
 for name in ("backend", "frontend", "rust-runtime", "rust-zatca"):
-    release=f"docgen-{name}:release-{commit}"
-    production=f"docgen-{name}:production"
+    release=f"cs-fatoora-{name}:release-{commit}"
+    production=f"cs-fatoora-{name}:production"
     rid=json.loads(subprocess.check_output(["docker","image","inspect",release], text=True))[0]["Id"]
     pid=json.loads(subprocess.check_output(["docker","image","inspect",production], text=True))[0]["Id"]
     if rid != pid:
@@ -72,6 +72,8 @@ is_true() {
 domain="$(read_env APP_DOMAIN)"
 phase2_enabled=0
 if is_true "$(read_env ZATCA_PHASE2_ENABLED)"; then phase2_enabled=1; fi
+preview=0
+if is_true "$(read_env FATOORA_PREVIEW_MODE)"; then preview=1; fi
 
 # POSTGRES_DB / POSTGRES_USER are persistent identity settings for an existing
 # postgres_data volume. They cannot be migrated safely by an ordinary deploy.
@@ -172,8 +174,16 @@ if [[ -n "$db_container" ]] && [[ "$(docker inspect -f '{{.State.Running}}' "$db
 fi
 
 if "${compose[@]}" ps --status running --services 2>/dev/null | grep -qx db; then
-  echo "Creating encrypted pre-deployment backup..."
-  bash scripts/vps-backup.sh
+  if [[ "$preview" -eq 1 ]]; then
+    if [[ "$db_password_change" -eq 1 ]]; then
+      echo "Configure production backups before rotating the database password." >&2
+      exit 1
+    fi
+    echo "Preview mode is running without encrypted pre-deployment backups. Use test data only."
+  else
+    echo "Creating encrypted pre-deployment backup..."
+    bash scripts/vps-backup.sh
+  fi
 fi
 
 password_rotation_performed=0
@@ -394,16 +404,16 @@ else:
 PY_PUBLIC
     "${compose[@]}" ps
     deployment_env_sha="$(sha256sum "$env_file" | awk '{print $1}')"
-    python3 - "${expected_commit:-runtime-only}" "$deployment_env_sha" "$health_report" <<'PY_STATE'
+    python3 - "${expected_commit:-runtime-only}" "$deployment_env_sha" "$health_report" "$preview" <<'PY_STATE'
 import datetime as dt
 import json
 import subprocess
 import sys
 from pathlib import Path
-commit, env_sha, health_report = sys.argv[1:]
+commit, env_sha, health_report, preview = sys.argv[1:]
 images={}
 for name in ("backend", "frontend", "rust-runtime", "rust-zatca"):
-    tag=f"docgen-{name}:production"
+    tag=f"cs-fatoora-{name}:production"
     payload=json.loads(subprocess.check_output(["docker","image","inspect",tag], text=True))[0]
     images[name]={"tag":tag,"id":payload.get("Id", ""),"created":payload.get("Created", "")}
 data={
@@ -411,6 +421,7 @@ data={
     "release_commit":commit,
     "environment_sha256":env_sha,
     "health_report":health_report,
+    "preview":preview == "1",
     "completed_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
     "production_images":images,
 }
