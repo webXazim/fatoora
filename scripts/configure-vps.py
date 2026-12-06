@@ -267,6 +267,7 @@ def main() -> int:
             ZATCA_PHASE2_ENABLED=str(preview_phase2).lower(),
             ZATCA_PHASE2_RUNTIME_MODE="development",
             ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT="false",
+            ZATCA_PHASE2_PRODUCTION_BASE_URL="",
             BILLING_PROVIDER_DEFAULT="invoice",
             BILLING_INVOICE_PAYMENT_METHODS="",
             BILLING_TEST_PLAN_ACTIVATION="true",
@@ -275,6 +276,7 @@ def main() -> int:
         known.update(
             ZATCA_PHASE2_ENABLED="true",
             ZATCA_PHASE2_RUNTIME_MODE="production",
+            ZATCA_PHASE2_PRODUCTION_BASE_URL=parse_values(template)["ZATCA_PHASE2_PRODUCTION_BASE_URL"],
             BILLING_INVOICE_PAYMENT_METHODS="bank-transfer",
             BILLING_TEST_PLAN_ACTIVATION="false",
         )
@@ -413,7 +415,7 @@ def main() -> int:
                 elif pin:
                     print("Signing PIN must have 8–255 printable ASCII characters without spaces.")
         if not pin_path.is_file() or pin_path.is_symlink():
-            remaining.append(str(pin_path))
+            remaining.append(f"SoftHSM signing PIN (run sh manage deploy interactively to set {pin_path})")
 
     print(f"Configured known production values for https://{domain}")
     print("Generated application, database, delivery, ZATCA, and RS256 JWT keys where needed.")

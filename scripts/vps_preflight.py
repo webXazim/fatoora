@@ -351,6 +351,8 @@ def main() -> int:
     if preview:
         if live_zatca or phase2_enabled != (preview_phase2 in true_values) or (phase2_enabled and runtime_mode != "development"):
             failures.append("Connected Phase 2 preview requires development mode and production transport disabled")
+        if env.get("ZATCA_PHASE2_PRODUCTION_BASE_URL", "").strip():
+            failures.append("Preview mode requires the production ZATCA gateway URL to be empty")
         if billing_provider != "invoice" or env.get("BILLING_INVOICE_PAYMENT_METHODS", "").strip() or env.get("BILLING_TEST_PLAN_ACTIVATION", "").lower() not in true_values:
             failures.append("Preview mode requires test activation with payment methods disabled")
 
@@ -625,6 +627,11 @@ def main() -> int:
             try:
                 config = json.loads(result.stdout)
                 services = config.get("services", {})
+                if preview:
+                    for name in ("web", "rust-api", "rust-worker-zatca", "rust-worker-zatca-orchestrator"):
+                        service_env = services.get(name, {}).get("environment", {})
+                        if service_env.get("ZATCA_PHASE2_PRODUCTION_BASE_URL") or str(service_env.get("ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT", "")).lower() in true_values:
+                            failures.append(f"Resolved {name} configuration must keep production ZATCA disabled in preview")
                 public_services = [name for name, service in services.items() if name != "frontend" and service.get("ports")]
                 if public_services:
                     failures.append(

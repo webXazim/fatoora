@@ -116,12 +116,17 @@ by the release image build.
 
 For connected Phase 2 tests, set `FATOORA_MODE=connected-test` in `.env`.
 Deploy initializes the signing token and prepares the active runtime in
-development mode with production transport disabled. Provision the selected
+development mode with the production gateway disabled. Provision the selected
 environment's signing trust and CRLs, then choose **Integration Sandbox** or
 **FATOORA Simulation** in the Phase 2 testing workspace. Use that environment's
 OTP. After the test EGS has cleared a standard invoice and reported a simplified
 invoice for the enabled lanes, run the evidence audit for its profile and
 environment. [Connected testing and trust setup](ZATCA_PHASE2_LIVE_CUTOVER_RUNBOOK.md)
+
+Keep `FATOORA_MODE=connected-test` for as many rehearsals as you need. Use an
+active test unit to submit additional test invoices. To rehearse OTP onboarding
+and compliance again, use **Add test unit** and an OTP for the selected test
+environment. Redeploys reuse the signing token and keep existing test evidence.
 
 Before production, set `FATOORA_MODE=production` in `.env`, configure the backup recipient and
 payment information, and run deploy. Deploy prepares the runtime for production

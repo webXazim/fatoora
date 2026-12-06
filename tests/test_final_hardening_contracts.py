@@ -237,12 +237,18 @@ def test_vps_preview_requires_mail_but_defers_billing_backup_and_phase2(tmp_path
     assert connected["ZATCA_PHASE2_ENABLED"] == "true"
     assert connected["ZATCA_PHASE2_RUNTIME_MODE"] == "development"
     assert connected["ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"] == "false"
+    assert connected["ZATCA_PHASE2_PRODUCTION_BASE_URL"] == ""
+    assert connected["ZATCA_PHASE2_SANDBOX_BASE_URL"] == "https://gw-fatoora.zatca.gov.sa"
+    assert connected["ZATCA_PHASE2_SIMULATION_BASE_URL"] == "https://gw-fatoora.zatca.gov.sa"
+    assert setup() == 0
+    assert parse(runtime.read_text(encoding="utf-8").splitlines()) == connected
     pin.unlink()
     inputs.write_text(seed + "FATOORA_MODE=production\n", encoding="utf-8")
     assert setup() == 2
     production = parse(runtime.read_text(encoding="utf-8").splitlines())
     assert production["ZATCA_PHASE2_ENABLED"] == "true"
     assert production["ZATCA_PHASE2_RUNTIME_MODE"] == "production"
+    assert production["ZATCA_PHASE2_PRODUCTION_BASE_URL"] == "https://gw-fatoora.zatca.gov.sa"
     assert production["ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT"] == "false"
     assert production["BILLING_TEST_PLAN_ACTIVATION"] == "false"
     assert production["BILLING_INVOICE_PAYMENT_METHODS"] == "bank-transfer"
