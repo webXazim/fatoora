@@ -288,6 +288,9 @@ def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_key
     assert "BILLING_INVOICE_DUE_DAYS" not in compact
     assert "ZATCA_PHASE2_ALLOW_LIVE_TRANSPORT=true" in (tmp_path / ".env.vps-overrides").read_text(encoding="utf-8")
 
+    pinned_image = read_values(read(".env.production.example").splitlines())["CLOUDFLARED_IMAGE"]
+    assert f"CLOUDFLARED_IMAGE={pinned_image}".encode() in generated
+    env_path.write_bytes(generated.replace(pinned_image.encode(), b"cloudflare/cloudflared:latest"))
     input_path.write_text(inputs + "CLOUDFLARE_TUNNEL_TOKEN='fixtureRotatedToken'\n", encoding="utf-8")
     assert setup() == 0
     assert env_path.read_bytes() == generated

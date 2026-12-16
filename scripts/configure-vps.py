@@ -280,9 +280,11 @@ def main() -> int:
             BILLING_INVOICE_PAYMENT_METHODS="bank-transfer",
             BILLING_TEST_PLAN_ACTIVATION="false",
         )
+    cloudflared_image = current.get("CLOUDFLARED_IMAGE", "").strip()
+    _, tag_separator, cloudflared_tag = cloudflared_image.rsplit("/", 1)[-1].rpartition(":")
     if args.cloudflared_version:
         known["CLOUDFLARED_IMAGE"] = f"cloudflare/cloudflared:{args.cloudflared_version}"
-    elif unresolved(current.get("CLOUDFLARED_IMAGE", "")):
+    elif unresolved(cloudflared_image) or not tag_separator or cloudflared_tag.lower() in {"", "latest"}:
         known["CLOUDFLARED_IMAGE"] = parse_values(template)["CLOUDFLARED_IMAGE"]
     if args.enable_test_plan_activation:
         known["BILLING_TEST_PLAN_ACTIVATION"] = "true"

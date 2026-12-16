@@ -545,7 +545,8 @@ def main() -> int:
         failures.append("RUST_LOG_FORMAT must be json or pretty")
 
     cloudflared_image = env.get("CLOUDFLARED_IMAGE", "").strip().lower()
-    if cloudflared_image.endswith(":latest") or ":" not in cloudflared_image:
+    _, tag_separator, cloudflared_tag = cloudflared_image.rsplit("/", 1)[-1].rpartition(":")
+    if not tag_separator or cloudflared_tag in {"", "latest"}:
         failures.append("CLOUDFLARED_IMAGE must use an explicit reviewed version, never latest")
 
     if not preview and not env.get("BACKUP_AGE_RECIPIENT", "").startswith("age1"):
