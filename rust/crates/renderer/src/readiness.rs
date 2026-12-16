@@ -368,7 +368,7 @@ mod tests {
             let mut s=fixture_invoice_113_source();s.definition_code=kind.into();
             s.business_legal_name.clear();s.business_name="User X Workspace".into();
             if matches!(kind,"purchase_order"|"payment_voucher") {s.buyer_name=None;s.seller_name=Some("Selected Supplier".into());} else {s.seller_name=None;s.seller_legal_name=None;}
-            assert!(error(&s).unwrap().contains("issuing legal entity"),"{kind}");
+            assert!(error(&s, false).unwrap().contains("issuing legal entity"),"{kind}");
         }
     }
 
@@ -381,16 +381,16 @@ mod tests {
             assert!(validate(&s, false).is_ok());
             let key=if kind=="receipt_voucher" {"allocated"} else {"payment"};
             s.input_payload["allocations"][0][key]=json!(90);
-            assert!(error(&s).unwrap().contains("must equal"));
+            assert!(error(&s, false).unwrap().contains("must equal"));
             s.input_payload["allocations"][0][key]=json!(100.001);
-            assert!(error(&s).unwrap().contains("decimal places"));
+            assert!(error(&s, false).unwrap().contains("decimal places"));
             s.input_payload["allocations"][0][key]=json!(100);
             s.total_amount=Decimal::from(999);
-            assert!(error(&s).unwrap().contains("saved voucher total"));
+            assert!(error(&s, false).unwrap().contains("saved voucher total"));
             s.input_payload["amount"]=json!(100.001);
-            assert!(error(&s).unwrap().contains("decimal places"));
+            assert!(error(&s, false).unwrap().contains("decimal places"));
             s.input_payload["amount"]=json!(0);
-            assert!(error(&s).unwrap().contains("positive voucher amount"));
+            assert!(error(&s, false).unwrap().contains("positive voucher amount"));
         }
     }
 }

@@ -505,7 +505,7 @@ mod tests {
             s.input_payload["allocations"][0][if kind=="receipt_voucher" {"allocated"} else {"payment"}]=json!(1111);
             s.input_payload["signatories"]=json!({"received_by":"Ahmed Ali","prepared_by":"Omar Hassan","approved_by":"Khalid Saleh"});
             s.normalized_payload=json!({"amount":9999,"allocations":[{"reference":"STALE-REFERENCE","amount":9999}]});
-            readiness::validate(&s).unwrap();
+            readiness::validate(&s, false).unwrap();
             for paper in ["standard","blank","uploaded"] {
                 let mut spec=OutputSpec::standard();if paper!="standard" {spec.use_blank_letterhead();}
                 if paper=="uploaded" {spec.letterhead_selection="explicit".into();spec.letterhead=Some(asset_spec.clone());}
