@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.common.product_scope import FATOORA_PRODUCTS
@@ -130,7 +131,7 @@ class BusinessModuleRoleSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "business", "is_system", "permissions", "revision", "created_at", "updated_at")
 
-    def get_permissions(self, obj):
+    def get_permissions(self, obj: BusinessModuleRole) -> list[str]:
         return list(obj.permissions.filter(is_active=True).order_by("code").values_list("code", flat=True))
 
     def validate(self, attrs):
@@ -188,6 +189,10 @@ class ScopeGrantInputSerializer(serializers.Serializer):
     scope_label = serializers.CharField(max_length=180)
 
 
+class ScopeGrantSerializer(ScopeGrantInputSerializer):
+    id = serializers.UUIDField(read_only=True)
+
+
 class BusinessModuleAssignmentSerializer(serializers.ModelSerializer):
     membership_id = serializers.PrimaryKeyRelatedField(source="membership", queryset=BusinessMembership.objects.all())
     role_id = serializers.PrimaryKeyRelatedField(source="role", queryset=BusinessModuleRole.objects.all())
@@ -216,13 +221,14 @@ class BusinessModuleAssignmentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "role_code", "permissions", "scope_grants", "revision", "created_at", "updated_at")
 
-    def get_permissions(self, obj):
+    def get_permissions(self, obj: BusinessModuleAssignment) -> list[str]:
         if obj.permission_mode == BusinessModuleAssignment.PermissionMode.CUSTOM:
             queryset = obj.custom_permissions.filter(is_active=True)
         else:
             queryset = obj.role.permissions.filter(is_active=True)
         return list(queryset.order_by("code").values_list("code", flat=True))
 
+    @extend_schema_field(ScopeGrantSerializer(many=True))
     def get_scope_grants(self, obj):
         return [
             {"id": str(grant.id), "scope_kind": grant.scope_kind, "scope_target_id": grant.scope_target_id, "scope_label": grant.scope_label}

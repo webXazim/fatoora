@@ -4,6 +4,8 @@ from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from cryptography.hazmat.primitives import serialization
 
+from config.settings.origins import valid_production_csrf_origins
+
 
 def _contains_localhost(items: list[str]) -> bool:
     local_markers = ("localhost", "127.0.0.1", "0.0.0.0")
@@ -25,8 +27,8 @@ def production_security_checks(app_configs, **kwargs):
         messages.append(Error("ALLOWED_HOSTS must contain explicit public hosts only.", id="docgen.E003"))
 
     csrf_origins = list(getattr(settings, "CSRF_TRUSTED_ORIGINS", []))
-    if not csrf_origins or _contains_localhost(csrf_origins) or not all(origin.startswith("https://") for origin in csrf_origins):
-        messages.append(Error("CSRF_TRUSTED_ORIGINS must contain explicit HTTPS production origins.", id="docgen.E004"))
+    if not valid_production_csrf_origins(csrf_origins, ssh_admin_enabled=getattr(settings, "DOCGEN_SSH_ADMIN_ENABLED", False)):
+        messages.append(Error("CSRF_TRUSTED_ORIGINS must contain public HTTPS origins and the localhost SSH admin origin when enabled.", id="docgen.E004"))
 
     database = getattr(settings, "DATABASES", {}).get("default", {})
     if database.get("ENGINE") != "django.db.backends.postgresql":

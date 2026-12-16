@@ -59,6 +59,7 @@ class SelectedBusinessMixin:
 
 
 class BusinessMembershipViewSet(SelectedBusinessMixin, viewsets.ModelViewSet):
+    queryset = BusinessMembership.objects.none()
     serializer_class = BusinessMembershipSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
 

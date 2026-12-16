@@ -8,6 +8,27 @@ import yaml
 ROOT=Path(__file__).resolve().parents[1]
 def read(path): return (ROOT/path).read_text(encoding='utf-8')
 
+
+def test_deploy_check_accepts_only_the_configured_ssh_admin_csrf_exception(settings):
+    from apps.common.checks import production_security_checks
+
+    public_origin = "https://fatoora.crescentsphere.com"
+    admin_origin = "http://localhost:18084"
+    cases = [
+        (True, [public_origin, admin_origin], False),
+        (False, [public_origin], False),
+        (False, [public_origin, admin_origin], True),
+        (True, [public_origin], True),
+        (True, [admin_origin], True),
+        (True, [public_origin, admin_origin, "http://localhost:8088"], True),
+        (True, ["https://*.crescentsphere.com", admin_origin], True),
+    ]
+    for enabled, origins, rejected in cases:
+        settings.DOCGEN_SSH_ADMIN_ENABLED = enabled
+        settings.CSRF_TRUSTED_ORIGINS = origins
+        assert ("docgen.E004" in {message.id for message in production_security_checks(None)}) == rejected
+
+
 def test_candidate_build_does_not_promote_production_tags():
     build=read('scripts/build-vps-images.sh')
     assert 'Production tags were NOT changed' in build

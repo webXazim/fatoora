@@ -4,6 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from .base import *
 from .base import _get_bool_env
+from .origins import valid_production_csrf_origins
 
 DEBUG = False
 if len(os.getenv("AUTH_MFA_ENCRYPTION_KEY", "")) < 32:
@@ -58,19 +59,9 @@ USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
-if not CSRF_TRUSTED_ORIGINS:
-    raise ImproperlyConfigured("CSRF_TRUSTED_ORIGINS must not be empty in production.")
-
 DOCGEN_SSH_ADMIN_ENABLED = _get_bool_env("DOCGEN_SSH_ADMIN_ENABLED", False)
-ssh_admin_origin = "http://localhost:18084"
-if _contains_wildcard(CSRF_TRUSTED_ORIGINS) or any(
-    not ((origin.startswith("https://") and not _contains_localhost([origin])) or
-         (DOCGEN_SSH_ADMIN_ENABLED and origin == ssh_admin_origin))
-    for origin in CSRF_TRUSTED_ORIGINS
-):
-    raise ImproperlyConfigured("CSRF_TRUSTED_ORIGINS must use HTTPS except for the enabled localhost SSH admin origin.")
-if DOCGEN_SSH_ADMIN_ENABLED and ssh_admin_origin not in CSRF_TRUSTED_ORIGINS:
-    raise ImproperlyConfigured("CSRF_TRUSTED_ORIGINS must include the localhost SSH admin origin.")
+if not valid_production_csrf_origins(CSRF_TRUSTED_ORIGINS, ssh_admin_enabled=DOCGEN_SSH_ADMIN_ENABLED):
+    raise ImproperlyConfigured("CSRF_TRUSTED_ORIGINS must contain public HTTPS origins and the localhost SSH admin origin when enabled.")
 
 if CORS_ALLOW_CREDENTIALS and not CORS_ALLOWED_ORIGINS:
     raise ImproperlyConfigured(
