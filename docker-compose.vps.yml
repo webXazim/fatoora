@@ -781,9 +781,8 @@ services:
 
   frontend:
     image: cs-fatoora-frontend:production
-    # Publish the tunnel origin and SSH-only admin on the VPS loopback interface.
+    # Publish only the SSH admin listener on the VPS loopback interface.
     ports:
-      - "127.0.0.1:8088:8080"
       - "127.0.0.1:18084:8082"
     restart: unless-stopped
     init: true
@@ -806,7 +805,7 @@ services:
       rust-api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8088/healthz"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -844,8 +843,8 @@ services:
       - ALL
     secrets:
       - cloudflare_tunnel_token
-    # The Cloudflare route points at the VPS's localhost:8088.
-    network_mode: host
+    # The existing localhost:8088 route uses the frontend's private loopback.
+    network_mode: "service:frontend"
     depends_on:
       frontend:
         condition: service_healthy

@@ -98,17 +98,17 @@ def parse_positive_int(env: dict[str, str], key: str, default: int, failures: li
     return value
 
 
-FRONTEND_ORIGIN_PORT = ("8088", "8080")
-FRONTEND_ADMIN_PORT = ("18084", "8082")
-
-
 def valid_frontend_ports(ports: list[dict[str, object]]) -> bool:
-    bindings = set()
-    for port in ports:
-        if not isinstance(port, dict) or port.get("host_ip") != "127.0.0.1" or port.get("protocol", "tcp") != "tcp":
-            return False
-        bindings.add((str(port.get("published")), str(port.get("target"))))
-    return bindings in ({FRONTEND_ORIGIN_PORT}, {FRONTEND_ORIGIN_PORT, FRONTEND_ADMIN_PORT}) and len(bindings) == len(ports)
+    if not ports:
+        return True
+    return len(ports) == 1 and all(
+        isinstance(port, dict)
+        and port.get("host_ip") == "127.0.0.1"
+        and port.get("protocol", "tcp") == "tcp"
+        and str(port.get("published")) == "18084"
+        and str(port.get("target")) == "8082"
+        for port in ports
+    )
 
 
 def main() -> int:
@@ -639,10 +639,11 @@ def main() -> int:
                         "VPS services must not publish host ports: " + ", ".join(sorted(public_services))
                     )
                 if not valid_frontend_ports(services.get("frontend", {}).get("ports", [])):
-                    failures.append("Frontend must bind 8088 to 8080 on IPv4 loopback, with only the optional SSH admin port in addition")
-                host_network_services = {name for name, service in services.items() if service.get("network_mode") == "host"}
-                if host_network_services != {"cloudflared"}:
-                    failures.append("Only cloudflared must use the VPS host network for the localhost tunnel origin")
+                    failures.append("Frontend may publish only the loopback SSH admin port 18084")
+                if services.get("cloudflared", {}).get("network_mode") != "service:frontend":
+                    failures.append("Cloudflared must share the frontend network namespace for the localhost tunnel origin")
+                if any(service.get("network_mode") == "host" for service in services.values()):
+                    failures.append("VPS services must not use the host network namespace")
                 for required_service in ("nats", "rust-api", "rust-dispatcher", "rust-worker", "rust-worker-delivery", "rust-worker-renderer"):
                     if required_service not in services:
                         failures.append(f"Docker Compose is missing required runtime service: {required_service}")

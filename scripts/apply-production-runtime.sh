@@ -300,6 +300,7 @@ if [[ "$phase2_enabled" -eq 1 ]]; then
 fi
 
 echo "Starting Rust runtime and Django control plane..."
+"${compose[@]}" stop cloudflared
 password_rotation_committed=1
 "${compose[@]}" up -d --force-recreate "${application_services[@]}"
 
@@ -346,7 +347,7 @@ PY
   then control_ok=1; fi
   if "${compose[@]}" exec -T account-email-worker python manage.py deliver_account_codes --check >/dev/null 2>&1; then auth_email_ok=1; fi
 
-  if "${compose[@]}" exec -T frontend wget -q -O - --header="Host: ${domain}" http://127.0.0.1:8080/readyz | grep -q '"status":"ok"'; then rust_ok=1; fi
+  if "${compose[@]}" exec -T frontend wget -q -O - --header="Host: ${domain}" http://127.0.0.1:8088/readyz | grep -q '"status":"ok"'; then rust_ok=1; fi
   if "${compose[@]}" exec -T rust-dispatcher /usr/local/bin/docgen-runtime-dispatcher probe-ready >/dev/null 2>&1; then dispatcher_ok=1; fi
   if "${compose[@]}" exec -T rust-worker /usr/local/bin/docgen-runtime-worker probe-ready >/dev/null 2>&1; then general_ok=1; fi
   if "${compose[@]}" exec -T rust-worker-delivery /usr/local/bin/docgen-runtime-worker probe-ready >/dev/null 2>&1; then delivery_ok=1; fi
@@ -369,15 +370,6 @@ PY
     python3 - "$domain" <<'PY_PUBLIC'
 import json, sys, time, urllib.request
 host=sys.argv[1]
-local_req=urllib.request.Request("http://127.0.0.1:8088/readyz", headers={"Host":host})
-try:
-    local=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with local.open(local_req, timeout=8) as res:
-        if res.status != 200 or json.load(res).get("status") != "ok":
-            raise ValueError("unexpected readiness response")
-except (OSError, ValueError) as exc:
-    raise SystemExit(f"Cloudflare origin readiness failed on localhost:8088: {exc}") from exc
-print("Cloudflare origin readiness passed on localhost:8088")
 url=f"https://{host}/readyz?deploy={int(time.time())}"
 last=None
 for _ in range(12):

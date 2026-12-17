@@ -1,9 +1,9 @@
 # Deploy CS Fatoora on the VPS
 
 CS Fatoora runs in its own Docker Compose project at `/srv/apps/fatoora`. The
-Cloudflare connector runs on the VPS host network and reaches the frontend at
-`127.0.0.1:8088`. Django admin is available through SSH forwarding to
-`127.0.0.1:18084`. Both ports are bound to loopback.
+Cloudflare connector shares the frontend container's network namespace and
+reaches it at `127.0.0.1:8088` inside that namespace. Django admin is available
+through SSH forwarding to the VPS loopback on `127.0.0.1:18084`.
 
 ## 1. Prepare the host and checkout
 
@@ -165,7 +165,8 @@ IDs and public HTTPS readiness.
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.vps.yml ps
-curl -fsS -H 'Host: fatoora.crescentsphere.com' http://localhost:8088/readyz
+docker compose --env-file .env.production -f docker-compose.vps.yml exec -T frontend \
+  wget -qO- --header='Host: fatoora.crescentsphere.com' http://127.0.0.1:8088/readyz
 curl -fsS https://fatoora.crescentsphere.com/readyz
 ```
 

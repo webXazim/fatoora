@@ -331,18 +331,22 @@ def test_vps_bootstrap_imports_and_rotates_tunnel_token_without_regenerating_key
 
 def test_vps_tunnel_origin_is_loopback_only_and_admin_keeps_its_own_listener():
     compose = yaml.safe_load(read("docker-compose.vps.yml"))["services"]
-    assert compose["frontend"]["ports"] == ["127.0.0.1:8088:8080", "127.0.0.1:18084:8082"]
+    assert compose["frontend"]["ports"] == ["127.0.0.1:18084:8082"]
     assert {name for name, service in compose.items() if service.get("ports")} == {"frontend"}
-    assert {name for name, service in compose.items() if service.get("network_mode") == "host"} == {"cloudflared"}
+    assert compose["cloudflared"]["network_mode"] == "service:frontend"
+    assert all(service.get("network_mode") != "host" for service in compose.values())
+    assert "listen 127.0.0.1:8088;" in read("frontend/fatoora/nginx.vps.conf")
+    assert "listen [::1]:8088;" in read("frontend/fatoora/nginx.vps.conf")
     assert "127.0.0.1:0" in compose["cloudflared"]["command"]
     validate = runpy.run_path(str(ROOT / "scripts/vps_preflight.py"))["valid_frontend_ports"]
     local = {"host_ip": "127.0.0.1", "published": "8088", "target": 8080}
     admin = {"host_ip": "127.0.0.1", "published": "18084", "target": 8082}
-    assert validate([local, admin])
-    assert not validate([admin])
-    assert not validate([local, {**admin, "target": 8080}])
-    assert not validate([{**local, "host_ip": "0.0.0.0"}, admin])
-    assert not validate([local, local])
+    assert validate([])
+    assert validate([admin])
+    assert not validate([local, admin])
+    assert not validate([local])
+    assert not validate([{**admin, "target": 8080}])
+    assert not validate([{**admin, "host_ip": "0.0.0.0"}])
 
 
 def test_vps_secret_rotation_updates_only_the_selected_credential(tmp_path, monkeypatch, capsys):
