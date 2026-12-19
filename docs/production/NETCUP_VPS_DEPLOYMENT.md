@@ -111,7 +111,8 @@ age-keygen -y cs-fatoora-backup.agekey
 For initial testing with mail and a configured Cloudflare tunnel, set
 `FATOORA_MODE=preview` in `.env` and run the deploy command below. Use
 test data. Preview enables test plan activation, disables payment methods,
-and skips encrypted pre-deployment backups. The staged SDK ZIP is required
+and skips encrypted pre-deployment backups. PostgreSQL credential reconciliation
+still works against the existing preview database. The staged SDK ZIP is required
 by the release image build.
 
 For connected Phase 2 tests, set `FATOORA_MODE=connected-test` in `.env`.

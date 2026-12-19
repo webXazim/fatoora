@@ -91,9 +91,10 @@ db_password_change=0
 
 verify_db_password() {
   local container="$1" db_name="$2" db_user="$3" password="$4"
+  # Use the Compose service address so this checks the same authentication rule as the app.
   PGPASSWORD="$password" docker exec --user postgres \
     --env PGPASSWORD "$container" \
-    psql --no-psqlrc --host 127.0.0.1 --username "$db_user" --dbname "$db_name" \
+    psql --no-psqlrc --host db --username "$db_user" --dbname "$db_name" \
     --tuples-only --no-align --command 'select 1' 2>/dev/null | grep -qx '1'
 }
 
@@ -129,18 +130,19 @@ wait_for_db_container() {
 }
 
 if [[ -n "$db_container" ]]; then
-  mapfile -t old_db_identity < <(docker inspect "$db_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | python3 -c '
+  old_db_identity_text="$(docker inspect "$db_container" --format '{{range .Config.Env}}{{println .}}{{end}}' | python3 -c '
 import sys
 wanted={"POSTGRES_DB":"", "POSTGRES_USER":"", "POSTGRES_PASSWORD":""}
 for raw in sys.stdin:
-    line=raw.rstrip("\\n")
+    line=raw.rstrip("\r\n")
     if "=" not in line: continue
     k,v=line.split("=",1)
     if k in wanted: wanted[k]=v
 print(wanted["POSTGRES_DB"])
 print(wanted["POSTGRES_USER"])
 print(wanted["POSTGRES_PASSWORD"])
-')
+')" || { echo "Could not read the existing PostgreSQL container settings." >&2; exit 1; }
+  mapfile -t old_db_identity <<< "$old_db_identity_text"
   old_db_name="${old_db_identity[0]:-}"
   old_db_user="${old_db_identity[1]:-}"
   old_db_password="${old_db_identity[2]:-}"
@@ -155,7 +157,7 @@ print(wanted["POSTGRES_PASSWORD"])
   if [[ -n "$old_db_password" && "$old_db_password" != "$new_db_password" ]]; then
     db_password_change=1
     if [[ "${DOCGEN_RUNTIME_VALIDATE_ONLY:-0}" == "1" ]]; then
-      echo "DB_PASSWORD change detected; deploy-production.sh will rotate the existing PostgreSQL role automatically after the release backup."
+      echo "DB_PASSWORD change detected; deploy-production.sh will rotate the existing PostgreSQL role automatically if needed."
     fi
   fi
 fi
@@ -175,10 +177,6 @@ fi
 
 if "${compose[@]}" ps --status running --services 2>/dev/null | grep -qx db; then
   if [[ "$preview" -eq 1 ]]; then
-    if [[ "$db_password_change" -eq 1 ]]; then
-      echo "Configure production backups before rotating the database password." >&2
-      exit 1
-    fi
     echo "Preview mode is running without encrypted pre-deployment backups. Use test data only."
   else
     echo "Creating encrypted pre-deployment backup..."

@@ -2,6 +2,7 @@ from pathlib import Path
 import re
 import runpy
 import stat
+import subprocess
 import sys
 import yaml
 
@@ -122,6 +123,21 @@ def test_deploy_production_is_the_single_safe_release_entrypoint():
     assert runtime.index("bash scripts/vps-backup.sh") < runtime.index("Rotating PostgreSQL role password")
     assert "bash scripts/apply-production-runtime.sh" in rollback
     assert "bash scripts/deploy-production.sh" not in rollback
+
+
+def test_deploy_reads_existing_postgres_identity_without_extra_lines():
+    script = read("scripts/apply-production-runtime.sh")
+    parser = script.split('old_db_identity_text="$(')[1].split("python3 -c '", 1)[1].split("\n')", 1)[0]
+    result = subprocess.run(
+        [sys.executable, "-c", parser],
+        input="POSTGRES_PASSWORD=fixture=credential\r\nPOSTGRES_USER=fatoora\r\nPOSTGRES_DB=invoice_db\r\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert result.stdout.splitlines() == ["invoice_db", "fatoora", "fixture=credential"]
+    assert "--host db" in script
+
 
 def test_final_cutover_is_explicit_opt_in():
     cutover=read('scripts/final-cutover.sh')
